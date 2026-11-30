@@ -504,7 +504,7 @@
     const placeMega = () => {
       if (!megaEl || !megaLink) return;
       const r = megaLink.getBoundingClientRect();
-      const w = Math.min(820, window.innerWidth - 24);
+      const w = Math.min(860, window.innerWidth - 24);
       let left = r.left + r.width / 2 - w / 2;
       left = Math.max(12, Math.min(left, window.innerWidth - w - 12));
       megaEl.style.width = w + "px";
