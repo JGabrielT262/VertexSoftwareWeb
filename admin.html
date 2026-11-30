@@ -1,0 +1,503 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Panel Admin — Vertex Software</title>
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#eef3fb">
+  <link rel="icon" href="assets/img/favicon.png" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --paper: #eef3fb; --ink: #0f172a; --ink-2: #475569; --ink-3: #8a96aa;
+      --line: rgba(15,23,42,.1); --accent: #1257f0; --danger: #b91c1c;
+      --font: "Inter Tight", "Helvetica Neue", Arial, sans-serif;
+      --serif: "Instrument Serif", Georgia, serif;
+      --mono: "JetBrains Mono", ui-monospace, monospace;
+      --ease: cubic-bezier(0.2, 0.7, 0.1, 1);
+      --glass: linear-gradient(145deg, rgba(255,255,255,.72), rgba(255,255,255,.4));
+      --blur: blur(16px) saturate(140%);
+      --side: 220px;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      font-family: var(--font); color: var(--ink); background: var(--paper);
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    button { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; padding: 0; }
+    [hidden] { display: none !important; }
+
+    .fx { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+    .fx i { position: absolute; border-radius: 50%; filter: blur(70px); opacity: .5; }
+    .fx i:nth-child(1) { width: 520px; height: 520px; left: -10%; top: -20%; background: radial-gradient(circle, rgba(18,87,240,.32), transparent 70%); }
+    .fx i:nth-child(2) { width: 420px; height: 420px; right: -8%; top: 30%; background: radial-gradient(circle, rgba(56,189,248,.22), transparent 70%); }
+
+    /* LOGIN */
+    .shell { position: relative; z-index: 1; min-height: 100vh; display: grid; grid-template-columns: 1.05fr .95fr; }
+    .stage { padding: clamp(32px, 5vw, 64px); display: flex; flex-direction: column; justify-content: space-between; min-height: 100vh; }
+    .mark { display: flex; align-items: center; gap: 14px; }
+    .mark img { height: 36px; width: auto; }
+    .mark b { font-family: var(--mono); font-size: 11px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+    .stage-copy { max-width: 14ch; }
+    .eyebrow { margin: 0 0 16px; font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+    .stage-copy h1 { margin: 0; font-size: clamp(48px, 6.5vw, 84px); line-height: .9; letter-spacing: -.05em; font-weight: 500; }
+    .stage-copy h1 span { display: block; font-family: var(--serif); font-style: italic; font-weight: 400; color: var(--accent); }
+    .stage-copy p { margin: 20px 0 0; max-width: 28ch; color: var(--ink-2); line-height: 1.45; }
+    .stage-foot { color: var(--ink-3); font-family: var(--mono); font-size: 11px; letter-spacing: .04em; text-transform: uppercase; }
+    .side { display: grid; place-items: center; padding: clamp(24px, 4vw, 48px); border-left: 1px solid rgba(15,23,42,.06); background: linear-gradient(180deg, rgba(255,255,255,.28), rgba(255,255,255,.08)); }
+    .gate { width: min(420px, 100%); padding: 32px 30px; border-radius: 28px; background: var(--glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: inset 0 1px 0 rgba(255,255,255,.85), 0 28px 60px -36px rgba(30,60,140,.35); }
+    .kicker { margin: 0 0 10px; font-family: var(--mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+    .gate h2 { margin: 0 0 8px; font-size: 28px; letter-spacing: -.03em; font-weight: 500; }
+    .lead { margin: 0 0 22px; color: var(--ink-2); font-size: 15px; }
+    .fields { display: grid; gap: 14px; }
+    label { display: block; margin-bottom: 7px; font-family: var(--mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+    input { width: 100%; border: 0; border-radius: 14px; background: rgba(255,255,255,.8); color: var(--ink); padding: 13px 14px; font: inherit; outline: none; box-shadow: inset 0 0 0 1px rgba(15,23,42,.08); }
+    input:focus { background: #fff; box-shadow: inset 0 0 0 1.5px var(--accent), 0 0 0 4px rgba(18,87,240,.12); }
+    .err { margin: 14px 0 0; color: var(--danger); font-size: 14px; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; margin-top: 18px; width: 100%; padding: 13px 18px; border-radius: 14px; font-weight: 600; color: #fff; background: linear-gradient(180deg, #4f8bff, #1d5cf0 55%, #1449d8); box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 14px 28px -14px rgba(29,92,240,.7); }
+    .btn:hover { filter: brightness(1.04); }
+    .btn-ghost { width: auto; margin: 0; padding: 9px 13px; border-radius: 12px; color: var(--ink); font-weight: 500; font-size: 13.5px; background: rgba(255,255,255,.6); box-shadow: inset 0 0 0 1px rgba(15,23,42,.1); }
+    .btn-ghost:hover { background: #fff; filter: none; }
+
+    /* DASHBOARD */
+    .dash { position: relative; z-index: 1; min-height: 100vh; display: grid; grid-template-columns: var(--side) 1fr; }
+    .navside {
+      padding: 22px 14px; border-right: 1px solid rgba(15,23,42,.06);
+      background: rgba(255,255,255,.45); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      display: flex; flex-direction: column; gap: 18px; position: sticky; top: 0; height: 100vh;
+    }
+    .navside .mark { padding: 0 8px; }
+    .navside .mark img { height: 28px; }
+    .navside nav { display: grid; gap: 4px; }
+    .navside button {
+      text-align: left; padding: 11px 12px; border-radius: 12px; color: var(--ink-2); font-weight: 500; font-size: 14.5px;
+    }
+    .navside button:hover { background: rgba(18,87,240,.06); color: var(--ink); }
+    .navside button.active { background: rgba(18,87,240,.1); color: var(--accent); }
+    .navside .spacer { flex: 1; }
+    .main { padding: 28px clamp(18px, 3vw, 36px) 48px; min-width: 0; }
+    .head { display: flex; justify-content: space-between; gap: 16px; align-items: end; flex-wrap: wrap; margin-bottom: 24px; }
+    .head h1 { margin: 0; font-size: clamp(28px, 3.5vw, 40px); letter-spacing: -.04em; font-weight: 500; }
+    .head h1 em { font-family: var(--serif); font-style: italic; font-weight: 400; color: var(--accent); }
+    .head p { margin: 8px 0 0; color: var(--ink-2); font-size: 14.5px; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px; }
+    .kpi {
+      padding: 18px 18px 16px; border-radius: 20px; background: var(--glass);
+      -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.85), 0 16px 36px -28px rgba(30,60,140,.28);
+    }
+    .kpi span { display: block; font-family: var(--mono); font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 8px; }
+    .kpi strong { display: block; font-size: 30px; letter-spacing: -.04em; font-weight: 500; }
+    .kpi small { display: block; margin-top: 4px; color: var(--ink-2); font-size: 13px; }
+
+    .grid2 { display: grid; grid-template-columns: 1.3fr .9fr; gap: 12px; margin-bottom: 12px; }
+    .panel {
+      padding: 20px; border-radius: 22px; background: var(--glass);
+      -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.85), 0 16px 36px -28px rgba(30,60,140,.28);
+    }
+    .panel h3 { margin: 0 0 14px; font-size: 16px; letter-spacing: -.02em; }
+    .bars { display: grid; grid-template-columns: repeat(14, 1fr); gap: 6px; align-items: end; height: 140px; }
+    .bars i {
+      display: block; border-radius: 8px 8px 4px 4px; min-height: 4px;
+      background: linear-gradient(180deg, #6b9bff, #1257f0); opacity: .85;
+    }
+    .bars-labels { display: grid; grid-template-columns: repeat(14, 1fr); gap: 6px; margin-top: 8px; }
+    .bars-labels span { font-size: 9px; color: var(--ink-3); text-align: center; font-family: var(--mono); overflow: hidden; }
+
+    .rank { display: grid; gap: 8px; }
+    .rank div { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; font-size: 14px; }
+    .rank b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .rank em { font-style: normal; font-family: var(--mono); font-size: 12px; color: var(--ink-3); }
+    .meter { height: 6px; border-radius: 99px; background: rgba(15,23,42,.06); overflow: hidden; grid-column: 1 / -1; }
+    .meter i { display: block; height: 100%; background: var(--accent); border-radius: inherit; }
+
+    .list { display: grid; gap: 10px; }
+    .item {
+      padding: 18px 18px 16px; border-radius: 18px; background: var(--glass);
+      -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.8), 0 14px 32px -28px rgba(30,60,140,.28);
+    }
+    .item.is-new { box-shadow: inset 3px 0 0 var(--accent), inset 0 1px 0 rgba(255,255,255,.8), 0 14px 32px -28px rgba(30,60,140,.28); }
+    .item-head { display: flex; justify-content: space-between; gap: 12px; align-items: start; flex-wrap: wrap; margin-bottom: 10px; }
+    .item-head strong { display: block; font-size: 17px; letter-spacing: -.02em; }
+    .meta { display: block; margin-top: 4px; font-size: 12px; color: var(--ink-3); font-family: var(--mono); }
+    .toggle { font-size: 11px; font-family: var(--mono); text-transform: uppercase; letter-spacing: .04em; padding: 8px 11px; border-radius: 10px; color: var(--accent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 28%, transparent); }
+    .toggle:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+    .tags { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
+    .tags span { font-size: 12px; padding: 4px 9px; border-radius: 9px; background: color-mix(in srgb, var(--accent) 9%, #fff); }
+    dl { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; }
+    dt { font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-3); margin-bottom: 2px; }
+    dd { margin: 0; font-size: 14px; }
+    .msg { margin: 12px 0 0; padding-top: 12px; border-top: 1px solid var(--line); color: var(--ink-2); font-size: 14px; line-height: 1.45; white-space: pre-wrap; }
+    .empty { margin: 28px 0; text-align: center; color: var(--ink-3); }
+    .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .filters button { padding: 8px 12px; border-radius: 999px; font-size: 13px; color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--line); }
+    .filters button.active { color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, #fff); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent); }
+
+    .table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    .table th { text-align: left; font-family: var(--mono); font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); padding: 0 10px 10px 0; font-weight: 500; }
+    .table td { padding: 11px 10px 11px 0; border-top: 1px solid var(--line); vertical-align: top; }
+    .table tr:hover td { background: rgba(255,255,255,.35); }
+    .mono { font-family: var(--mono); font-size: 12px; color: var(--ink-3); }
+
+    @media (max-width: 1100px) {
+      .kpis { grid-template-columns: 1fr 1fr; }
+      .grid2 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 900px) {
+      .shell { grid-template-columns: 1fr; }
+      .stage { min-height: auto; gap: 28px; }
+      .stage-foot { display: none; }
+      .side { border-left: 0; border-top: 1px solid rgba(15,23,42,.06); }
+      .dash { grid-template-columns: 1fr; }
+      .navside { position: sticky; top: 0; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; border-right: 0; border-bottom: 1px solid rgba(15,23,42,.06); z-index: 5; }
+      .navside nav { display: flex; flex-wrap: wrap; gap: 4px; }
+      .navside .spacer, .navside #btn-logout-side { display: none; }
+      dl { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="fx" aria-hidden="true"><i></i><i></i></div>
+
+  <div id="admin-login" hidden>
+    <div class="shell">
+      <section class="stage">
+        <div class="mark">
+          <img src="assets/img/logo-vertex-claro.png" alt="Vertex Software" width="900" height="207">
+          <b>Admin</b>
+        </div>
+        <div class="stage-copy">
+          <p class="eyebrow">Panel privado</p>
+          <h1>Control <span>total</span></h1>
+          <p>Visitas, analítica, solicitudes y mensajes del sitio.</p>
+        </div>
+        <p class="stage-foot">Vertex Software · solo administradores</p>
+      </section>
+      <aside class="side">
+        <form class="gate" id="login-form" autocomplete="on">
+          <p class="kicker">Entrar</p>
+          <h2>Iniciar sesión</h2>
+          <p class="lead">Sin registro. Solo acceso autorizado.</p>
+          <div class="fields">
+            <div>
+              <label for="admin-user">Correo / usuario</label>
+              <input id="admin-user" name="user" required autocomplete="username" placeholder="tu@correo.com">
+            </div>
+            <div>
+              <label for="admin-pass">Contraseña</label>
+              <input id="admin-pass" name="password" type="password" required autocomplete="current-password" placeholder="••••••••">
+            </div>
+          </div>
+          <p class="err" id="login-err" hidden></p>
+          <button type="submit" class="btn">Entrar al panel</button>
+        </form>
+      </aside>
+    </div>
+  </div>
+
+  <div class="dash" id="admin-panel" hidden>
+    <aside class="navside">
+      <div class="mark">
+        <img src="assets/img/logo-vertex-claro.png" alt="Vertex Software" width="900" height="207">
+        <b>Admin</b>
+      </div>
+      <nav>
+        <button type="button" data-tab="resumen" class="active">Resumen</button>
+        <button type="button" data-tab="solicitudes">Solicitudes</button>
+        <button type="button" data-tab="visitas">Visitas</button>
+      </nav>
+      <div class="spacer"></div>
+      <button type="button" class="btn-ghost" id="btn-logout-side" style="width:100%">Cerrar sesión</button>
+    </aside>
+
+    <div class="main">
+      <section data-view="resumen">
+        <div class="head">
+          <div>
+            <h1>Resumen. <em>Analítica.</em></h1>
+            <p id="who">Panel de control del sitio</p>
+          </div>
+          <div class="actions">
+            <button type="button" class="btn-ghost" data-refresh>Actualizar</button>
+            <button type="button" class="btn-ghost" data-logout>Cerrar sesión</button>
+          </div>
+        </div>
+        <div class="kpis" id="kpis"></div>
+        <div class="grid2">
+          <div class="panel">
+            <h3>Visitas · últimos 14 días</h3>
+            <div class="bars" id="bars"></div>
+            <div class="bars-labels" id="bars-labels"></div>
+          </div>
+          <div class="panel">
+            <h3>Páginas más vistas</h3>
+            <div class="rank" id="top-pages"></div>
+          </div>
+        </div>
+        <div class="grid2">
+          <div class="panel">
+            <h3>Últimas solicitudes</h3>
+            <div class="list" id="recent-sol"></div>
+          </div>
+          <div class="panel">
+            <h3>Solicitudes por tipo</h3>
+            <div class="rank" id="by-need"></div>
+          </div>
+        </div>
+      </section>
+
+      <section data-view="solicitudes" hidden>
+        <div class="head">
+          <div>
+            <h1>Solicitudes. <em>Mensajes.</em></h1>
+            <p id="sol-count">—</p>
+          </div>
+          <div class="actions">
+            <button type="button" class="btn-ghost" data-refresh>Actualizar</button>
+            <button type="button" class="btn-ghost" data-logout>Cerrar sesión</button>
+          </div>
+        </div>
+        <div class="filters" id="sol-filters">
+          <button type="button" data-filter="all" class="active">Todas</button>
+          <button type="button" data-filter="unread">Sin leer</button>
+          <button type="button" data-filter="demo">Demo</button>
+          <button type="button" data-filter="cotizacion">Cotización</button>
+          <button type="button" data-filter="soporte">Soporte</button>
+        </div>
+        <div class="list" id="sol-list"></div>
+        <p class="empty" id="sol-empty" hidden>No hay solicitudes en este filtro.</p>
+      </section>
+
+      <section data-view="visitas" hidden>
+        <div class="head">
+          <div>
+            <h1>Visitas. <em>Tráfico.</em></h1>
+            <p id="vis-count">—</p>
+          </div>
+          <div class="actions">
+            <button type="button" class="btn-ghost" data-refresh>Actualizar</button>
+            <button type="button" class="btn-ghost" data-logout>Cerrar sesión</button>
+          </div>
+        </div>
+        <div class="panel">
+          <table class="table">
+            <thead>
+              <tr><th>Fecha</th><th>Página</th><th>Ruta</th><th>Origen</th><th>IP</th></tr>
+            </thead>
+            <tbody id="vis-body"></tbody>
+          </table>
+          <p class="empty" id="vis-empty" hidden>Aún no hay visitas registradas.</p>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    const loginBox = document.getElementById("admin-login");
+    const panel = document.getElementById("admin-panel");
+    const err = document.getElementById("login-err");
+    const needMap = { demo: "Demo", cotizacion: "Cotización", cambio: "Cambio de sistema", soporte: "Soporte" };
+    let solItems = [];
+    let solFilter = "all";
+    let tab = "resumen";
+
+    const api = async (url, opts = {}) => {
+      const res = await fetch(url, {
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json", ...(opts.headers || {}) },
+        ...opts,
+      });
+      const data = await res.json().catch(() => ({}));
+      return { res, data };
+    };
+
+    const fmtDate = (iso) => {
+      try { return new Date(iso).toLocaleString("es-PE", { dateStyle: "medium", timeStyle: "short" }); }
+      catch { return iso; }
+    };
+    const esc = (s) => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+    const escA = (s) => esc(s).replace(/'/g, "&#39;");
+
+    const showLogin = () => { loginBox.hidden = false; panel.hidden = true; };
+    const showPanel = async () => {
+      loginBox.hidden = true; panel.hidden = false;
+      await refreshAll();
+    };
+
+    const setTab = (id) => {
+      tab = id;
+      document.querySelectorAll("[data-tab]").forEach((b) => b.classList.toggle("active", b.dataset.tab === id));
+      document.querySelectorAll("[data-view]").forEach((v) => { v.hidden = v.getAttribute("data-view") !== id; });
+    };
+
+    const renderStats = (d) => {
+      const v = d.visitas || {};
+      const s = d.solicitudes || {};
+      document.getElementById("kpis").innerHTML = `
+        <div class="kpi"><span>Visitas hoy</span><strong>${v.today || 0}</strong><small>${v.visitors_today || 0} IPs distintas</small></div>
+        <div class="kpi"><span>Visitas 7 días</span><strong>${v.week || 0}</strong><small>${v.total || 0} totales</small></div>
+        <div class="kpi"><span>Solicitudes</span><strong>${s.total || 0}</strong><small>${s.week || 0} esta semana</small></div>
+        <div class="kpi"><span>Sin leer</span><strong>${s.unread || 0}</strong><small>mensajes pendientes</small></div>`;
+
+      const series = d.series || [];
+      const max = Math.max(1, ...series.map((x) => x.visits || 0));
+      document.getElementById("bars").innerHTML = series.map((x) =>
+        `<i style="height:${Math.max(4, Math.round((x.visits / max) * 100))}%" title="${x.day}: ${x.visits}"></i>`
+      ).join("");
+      document.getElementById("bars-labels").innerHTML = series.map((x) => {
+        const p = (x.day || "").slice(5);
+        return `<span>${p}</span>`;
+      }).join("");
+
+      const tops = d.top_pages || [];
+      const tmax = Math.max(1, ...tops.map((x) => x.n || 0));
+      document.getElementById("top-pages").innerHTML = tops.length
+        ? tops.map((x) => `
+            <div>
+              <b>${esc(x.page || "/")}</b><em>${x.n}</em>
+              <div class="meter"><i style="width:${Math.round((x.n / tmax) * 100)}%"></i></div>
+            </div>`).join("")
+        : `<p class="empty" style="margin:0">Sin datos aún</p>`;
+
+      const needs = d.by_need || [];
+      const nmax = Math.max(1, ...needs.map((x) => x.n || 0));
+      document.getElementById("by-need").innerHTML = needs.length
+        ? needs.map((x) => `
+            <div>
+              <b>${esc(needMap[x.necesidad] || x.necesidad || "—")}</b><em>${x.n}</em>
+              <div class="meter"><i style="width:${Math.round((x.n / nmax) * 100)}%"></i></div>
+            </div>`).join("")
+        : `<p class="empty" style="margin:0">Sin solicitudes</p>`;
+
+      const recent = d.recent_solicitudes || [];
+      document.getElementById("recent-sol").innerHTML = recent.length
+        ? recent.map((it) => `
+            <article class="item${it.leido ? "" : " is-new"}">
+              <div class="item-head">
+                <div>
+                  <strong>${esc(it.nombre || "—")}</strong>
+                  <span class="meta">${fmtDate(it.created_at)} · ${esc(needMap[it.necesidad] || it.necesidad || "")}</span>
+                </div>
+              </div>
+              ${it.mensaje ? `<p class="msg" style="margin-top:0;padding-top:0;border:0">${esc(it.mensaje)}</p>` : ""}
+            </article>`).join("")
+        : `<p class="empty" style="margin:0">Aún no hay solicitudes</p>`;
+    };
+
+    const renderSolicitudes = () => {
+      let items = solItems;
+      if (solFilter === "unread") items = items.filter((x) => !x.leido);
+      else if (solFilter !== "all") items = items.filter((x) => x.necesidad === solFilter);
+      const unread = solItems.filter((x) => !x.leido).length;
+      document.getElementById("sol-count").textContent =
+        `${solItems.length} en total · ${unread} sin leer · mostrando ${items.length}`;
+      document.getElementById("sol-empty").hidden = items.length > 0;
+      document.getElementById("sol-list").innerHTML = items.map((it) => `
+        <article class="item${it.leido ? "" : " is-new"}" data-id="${it.id}">
+          <div class="item-head">
+            <div>
+              <strong>${esc(it.nombre || "—")}</strong>
+              <span class="meta">${fmtDate(it.created_at)}</span>
+            </div>
+            <button type="button" class="toggle" data-toggle="${it.id}">${it.leido ? "Marcar no leído" : "Marcar leído"}</button>
+          </div>
+          <div class="tags">
+            <span>${esc(needMap[it.necesidad] || it.necesidad || "—")}</span>
+            ${it.sistemas ? `<span>${esc(it.sistemas)}</span>` : ""}
+            ${it.usuarios ? `<span>${esc(it.usuarios)} usuarios</span>` : ""}
+          </div>
+          <dl>
+            <div><dt>Correo</dt><dd><a href="mailto:${escA(it.correo)}">${esc(it.correo || "—")}</a></dd></div>
+            <div><dt>Teléfono</dt><dd>${esc(it.telefono || "—")}</dd></div>
+            <div><dt>Negocio</dt><dd>${esc(it.empresa || "—")}</dd></div>
+            <div><dt>RUC</dt><dd>${esc(it.ruc || "—")}</dd></div>
+          </dl>
+          ${it.mensaje ? `<p class="msg">${esc(it.mensaje)}</p>` : ""}
+        </article>`).join("");
+    };
+
+    const renderVisitas = (items) => {
+      document.getElementById("vis-count").textContent = `${items.length} registros recientes`;
+      document.getElementById("vis-empty").hidden = items.length > 0;
+      document.getElementById("vis-body").innerHTML = items.map((it) => `
+        <tr>
+          <td class="mono">${fmtDate(it.created_at)}</td>
+          <td>${esc(it.page || it.title || "—")}</td>
+          <td class="mono">${esc(it.path || "/")}</td>
+          <td class="mono">${esc((it.referrer || "directo").slice(0, 48))}</td>
+          <td class="mono">${esc(it.ip || "—")}</td>
+        </tr>`).join("");
+    };
+
+    const refreshAll = async () => {
+      const stats = await api("/api/stats");
+      if (!stats.res.ok) { showLogin(); return; }
+      renderStats(stats.data);
+
+      const sols = await api("/api/solicitudes");
+      if (sols.res.ok) { solItems = sols.data.items || []; renderSolicitudes(); }
+
+      const vis = await api("/api/visitas");
+      if (vis.res.ok) renderVisitas(vis.data.items || []);
+    };
+
+    document.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click", () => setTab(b.dataset.tab)));
+    document.getElementById("sol-filters").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-filter]");
+      if (!b) return;
+      solFilter = b.dataset.filter;
+      document.querySelectorAll("#sol-filters button").forEach((x) => x.classList.toggle("active", x === b));
+      renderSolicitudes();
+    });
+
+    document.getElementById("sol-list").addEventListener("click", async (e) => {
+      const btn = e.target.closest("[data-toggle]");
+      if (!btn) return;
+      const id = btn.getAttribute("data-toggle");
+      const card = btn.closest(".item");
+      const makeRead = card.classList.contains("is-new");
+      await api(`/api/solicitudes/${id}/leido`, { method: "POST", body: JSON.stringify({ leido: makeRead }) });
+      await refreshAll();
+    });
+
+    const logout = async () => {
+      await api("/api/logout", { method: "POST", body: "{}" });
+      showLogin();
+    };
+    document.querySelectorAll("[data-logout], #btn-logout-side").forEach((b) => b.addEventListener("click", logout));
+    document.querySelectorAll("[data-refresh]").forEach((b) => b.addEventListener("click", refreshAll));
+
+    document.getElementById("login-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      err.hidden = true;
+      const user = document.getElementById("admin-user").value.trim();
+      const password = document.getElementById("admin-pass").value;
+      const { res, data } = await api("/api/login", { method: "POST", body: JSON.stringify({ user, password }) });
+      if (!res.ok) { err.textContent = data.error || "No se pudo iniciar sesión"; err.hidden = false; return; }
+      document.getElementById("who").textContent = `Conectado como ${user}`;
+      await showPanel();
+      setTab("resumen");
+    });
+
+    (async () => {
+      const { data } = await api("/api/me");
+      if (data.admin) {
+        document.getElementById("who").textContent = `Conectado como ${data.user || "admin"}`;
+        await showPanel();
+      } else showLogin();
+    })();
+  })();
+  </script>
+</body>
+</html>

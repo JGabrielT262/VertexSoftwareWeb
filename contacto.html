@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Contacto — Vertex Software</title>
+  <meta name="description" content="Solicita una demo o cotización de los sistemas en renta de Vertex Software. Respondemos en menos de 24 horas.">
+  <meta name="theme-color" content="#eef3fb">
+  <link rel="icon" href="assets/img/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="assets/img/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script>(function(){try{var d=document.documentElement,n=(performance.getEntriesByType("navigation")[0]||{}).type,i=sessionStorage.getItem("vx-int");sessionStorage.removeItem("vx-int");if(!matchMedia("(prefers-reduced-motion: reduce)").matches&&(!i||n==="reload")){d.classList.add("vx-intro");setTimeout(function(){d.classList.remove("vx-intro")},6000)}}catch(e){}})();</script>
+  <link rel="stylesheet" href="assets/css/styles.css?v=20261202h">
+</head>
+<body data-page="contacto" id="top">
+  <div data-header></div>
+
+  <main id="main">
+    <section class="sol-hero">
+      <div class="wrap">
+        <h1 class="sol-hero-title">Escríbenos. <span class="serif">Sin rodeos.</span></h1>
+        <p class="sol-hero-lead">Demo sin costo. Te respondemos en menos de 24 horas hábiles.</p>
+      </div>
+    </section>
+
+    <section class="sec" style="padding-top:clamp(20px,3vw,36px)">
+      <div class="wrap contact-grid">
+        <aside class="contact-info">
+          <div class="ci-intro">
+            <p class="ci-kicker">Canales</p>
+            <p>Elige el medio que te quede más cómodo. Correo, WhatsApp u oficina.</p>
+          </div>
+          <a class="ci-card" data-mail-link href="#">
+            <span class="ci-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 7 9-7"/></svg></span>
+            <span><small>Correo</small><strong data-email></strong></span>
+          </a>
+          <a class="ci-card" data-wa href="#" target="_blank" rel="noopener">
+            <span class="ci-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19l1.5-4A7.5 7.5 0 1112 19.5H7z"/></svg></span>
+            <span><small>Teléfono / WhatsApp</small><strong data-phone></strong></span>
+          </a>
+          <div class="ci-card ci-card--static">
+            <span class="ci-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-12a7 7 0 10-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg></span>
+            <span><small>Oficina</small><strong data-city></strong><em data-hours></em></span>
+          </div>
+        </aside>
+
+        <form class="form form--panel" novalidate>
+          <div class="form-body">
+            <header class="form-head">
+              <p class="form-kicker">Solicitud</p>
+              <h2>Cuéntanos qué necesitas</h2>
+              <p>Completa estos pasos y te contactamos para agendar tu demo.</p>
+            </header>
+
+            <div class="step">
+              <div class="q"><span class="qn">01</span><h3>¿Qué sistema te interesa?</h3></div>
+              <div class="opts opts--sys">
+                <label class="opt"><input type="checkbox" name="sistema" value="agro"><span><img src="assets/img/eco/agro-vertex.png" alt="" width="28" height="28">Agro Vertex</span></label>
+                <label class="opt"><input type="checkbox" name="sistema" value="almacen"><span><img src="assets/img/eco/vertex-almacen.png" alt="" width="28" height="28">Vertex Almacén</span></label>
+                <label class="opt"><input type="checkbox" name="sistema" value="documentos"><span><img src="assets/img/eco/vertex-documentos.png" alt="" width="28" height="28">Vertex Documentos</span></label>
+                <label class="opt"><input type="checkbox" name="sistema" value="pos"><span><img src="assets/img/eco/vex-market-pos.png" alt="" width="28" height="28">Vex Market POS</span></label>
+                <label class="opt"><input type="checkbox" name="sistema" value="nose"><span>Aún no lo sé</span></label>
+              </div>
+            </div>
+
+            <div class="step">
+              <div class="q"><span class="qn">02</span><h3>¿Qué necesitas?</h3></div>
+              <div class="opts opts--need">
+                <label class="opt"><input type="radio" name="necesidad" value="demo" checked><span>Una demo</span></label>
+                <label class="opt"><input type="radio" name="necesidad" value="cotizacion"><span>Una cotización</span></label>
+                <label class="opt"><input type="radio" name="necesidad" value="cambio"><span>Cambiarme de sistema</span></label>
+                <label class="opt"><input type="radio" name="necesidad" value="soporte"><span>Soporte (ya soy cliente)</span></label>
+              </div>
+            </div>
+
+            <div class="step" data-users-step>
+              <div class="q"><span class="qn">03</span><h3>¿Cuántas personas lo usarían?</h3></div>
+              <div class="range-wrap">
+                <output for="usuarios">5 usuarios</output>
+                <input type="range" id="usuarios" name="usuarios" min="1" max="100" step="1" value="5" aria-label="Número de usuarios">
+                <div class="range-scale"><span>1</span><span>50</span><span>100+</span></div>
+              </div>
+            </div>
+
+            <div class="step" data-datos-step>
+              <div class="q"><span class="qn">04</span><h3>Tus datos</h3></div>
+              <div class="fields">
+                <div class="field"><label for="nombre">Nombre</label><input id="nombre" name="nombre" required autocomplete="name" placeholder="Tu nombre"></div>
+                <div class="field"><label for="empresa">Negocio</label><input id="empresa" name="empresa" autocomplete="organization" placeholder="Nombre del negocio"></div>
+                <div class="field"><label for="ruc">RUC</label><input id="ruc" name="ruc" inputmode="numeric" pattern="[0-9]{11}" maxlength="11" required autocomplete="off" placeholder="11 dígitos" title="Ingresa un RUC de 11 dígitos"></div>
+                <div class="field"><label for="correo">Correo</label><input id="correo" name="correo" type="email" required autocomplete="email" placeholder="tu@correo.com"></div>
+                <div class="field"><label for="tel">Teléfono / WhatsApp</label><input id="tel" name="telefono" type="tel" autocomplete="tel" placeholder="+51 …"></div>
+                <div class="field full"><label for="msg">Cuéntanos de tu negocio</label><textarea id="msg" name="mensaje" placeholder="Giro, sucursales, cómo trabajas hoy…"></textarea></div>
+              </div>
+            </div>
+
+            <div class="form-foot">
+              <small>Al enviar aceptas nuestro aviso de privacidad. Nunca compartimos tus datos.</small>
+              <button type="submit" class="btn">Solicitar demo <span class="arr"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M1 11L11 1M11 1H3M11 1V9" stroke="currentColor" stroke-width="1.5"/></svg></span></button>
+            </div>
+          </div>
+
+          <div class="form-ok" role="status">
+            <div class="tick"><svg width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M5 12L10 17L19 7" stroke="currentColor" stroke-width="2.5"/></svg></div>
+            <h3 class="h2">¡Recibido!</h3>
+            <p class="lead" style="margin:16px auto 28px">Gracias por escribirnos. Te contactaremos en menos de 24 horas hábiles para agendar tu demo.</p>
+            <button type="button" class="link-u" data-reset>Enviar otra solicitud</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="sec" style="background:var(--white);border-top:1px solid var(--line)">
+      <div class="wrap">
+        <div class="home-head"><h2 class="h2">Preguntas frecuentes.</h2></div>
+        <div class="faq">
+          <details><summary>¿Cómo funciona la renta?<span class="pm"></span></summary><div class="ans">Pagas una mensualidad por usar el sistema. En ella se incluyen el servidor, las actualizaciones, los respaldos y el soporte. No tienes que comprar licencias ni pagar por desarrollar nada.</div></details>
+          <details><summary>¿Cuánto cuesta?<span class="pm"></span></summary><div class="ans">Cada sistema tiene su propio precio mensual, según el número de usuarios y sucursales. Después de la demo te enviamos la propuesta del sistema que necesitas, sin costos ocultos.</div></details>
+          <details><summary>¿Hacen sistemas a medida?<span class="pm"></span></summary><div class="ans">Sí. Además de nuestros sistemas en renta, también desarrollamos soluciones a medida según las necesidades de tu negocio. Cuéntanos qué necesitas y te proponemos el camino más adecuado.</div></details>
+          <details><summary>¿Cuánto tardo en empezar a usarlo?<span class="pm"></span></summary><div class="ans">Normalmente unos días: activamos tu cuenta, cargamos tu información inicial y capacitamos a tu equipo.</div></details>
+          <details><summary>¿Mi información está segura?<span class="pm"></span></summary><div class="ans">Sí. Cada usuario entra con su propia cuenta y permisos, y la información se respalda. Tus datos son tuyos y puedes solicitarlos cuando lo necesites.</div></details>
+          <details><summary>¿Los sistemas son independientes?<span class="pm"></span></summary><div class="ans">Sí. Cada sistema es independiente, está pensado para un sector y se renta por separado con su propio precio.</div></details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div data-footer></div>
+  <script src="assets/js/main.js?v=20261202i"></script>
+</body>
+</html>

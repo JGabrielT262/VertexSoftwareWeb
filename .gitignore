@@ -1,0 +1,12 @@
+.env
+.venv/
+venv/
+__pycache__/
+*.pyc
+.DS_Store
+.claude/
+*.log
+.vercel
+assets/image-*.png
+assets/admin-login-preview.*
+MATERIAL/
