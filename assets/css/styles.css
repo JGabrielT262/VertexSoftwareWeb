@@ -914,7 +914,7 @@ input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; background: v
   transform: rotateX(var(--rx, 10deg)) rotateY(var(--ry, -14deg));
   will-change: transform;
 }
-.eco-lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.eco-lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .eco-lines .link { fill: none; stroke: var(--accent); stroke-width: 1.4; stroke-dasharray: 5 7; opacity: .55; animation: dash 1.6s linear infinite; }
 .eco-lines .ring { fill: none; stroke: rgba(23, 22, 15, .16); stroke-width: 1; }
 .eco-lines .pulse { fill: var(--accent); }
@@ -925,6 +925,7 @@ input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; background: v
   position: absolute; left: 50%; top: 50%; aspect-ratio: 1; border-radius: 50%;
   border: 1.5px dashed rgba(23, 22, 15, .32);
   animation: orbit 26s linear infinite;
+  pointer-events: none;
 }
 .eco-orbit.o1 { width: 56%; }
 .eco-orbit.o2 { width: 84%; border-style: solid; border-color: rgba(18, 87, 240, .34); animation-duration: 40s; animation-direction: reverse; }
@@ -943,6 +944,7 @@ input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; background: v
   transform: translate(-50%, -50%) translateZ(50px);
   display: grid; place-items: center; border-radius: 50%;
   background: radial-gradient(circle, rgba(255,255,255,.95) 0%, rgba(255,255,255,.65) 48%, rgba(255,255,255,0) 70%);
+  pointer-events: none;
 }
 .eco-core::before, .eco-core::after {
   content: ""; position: absolute; inset: 14%; border-radius: 50%;
@@ -960,7 +962,9 @@ input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; background: v
 .eco-node {
   position: absolute; left: var(--x); top: var(--y); width: 23%;
   transform: translate(-50%, -50%) translateZ(var(--z));
-  transform-style: preserve-3d; z-index: 2;
+  transform-style: preserve-3d; z-index: 5;
+  pointer-events: auto;
+  cursor: pointer;
 }
 .eco-card {
   display: flex; flex-direction: column; align-items: center; gap: 12px;
