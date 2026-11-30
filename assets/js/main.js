@@ -82,7 +82,7 @@
         </a>
         <nav class="nav" aria-label="Principal">${links}</nav>
         <div class="header-cta">
-          <a href="admin.html" class="btn-login" target="_blank" rel="noopener noreferrer">Login</a>
+          <a href="admin.html" class="btn-login" target="_blank" rel="noopener noreferrer">Iniciar sesión</a>
           <a href="contacto.html" class="btn cta-sm">Solicitar demo <span class="arr">${ARROW}</span></a>
         </div>
         <button class="burger" aria-label="Abrir menú" aria-expanded="false"><span></span><span></span></button>
@@ -90,7 +90,7 @@
     </header>
     ${mega}
     <div class="mobile-menu" aria-hidden="true">
-      <nav aria-label="Móvil">${mlinks}<a href="admin.html" target="_blank" rel="noopener noreferrer">Login admin<span>→</span></a><a href="contacto.html">Solicitar demo<span>→</span></a></nav>
+      <nav aria-label="Móvil">${mlinks}<a href="admin.html" target="_blank" rel="noopener noreferrer">Iniciar sesión<span>→</span></a><a href="contacto.html">Solicitar demo<span>→</span></a></nav>
       <div class="mono muted">${SITE.email}<br>${SITE.phone}</div>
     </div>`;
   };
