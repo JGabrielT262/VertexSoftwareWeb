@@ -1070,7 +1070,7 @@ a.eco-node { color: inherit; }
 .nav a.mega-open .chev { transform: rotate(180deg); }
 .mega {
   position: fixed; top: calc(72px + 6px); left: 12px; z-index: 45;
-  width: min(560px, calc(100vw - 24px));
+  width: min(820px, calc(100vw - 24px));
   transform: translate(0, 8px);
   background: var(--white); border: 1px solid var(--line); border-radius: 20px;
   box-shadow: 0 40px 80px -40px rgba(23, 22, 15, .45);
