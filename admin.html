@@ -156,8 +156,10 @@
     .kpi.live::after { content: ""; position: absolute; right: -20px; top: -20px; width: 90px; height: 90px; border-radius: 50%; border: 2px solid rgba(255,255,255,.35); animation: ring 2.4s ease-out infinite; }
     @keyframes ring { from { transform: scale(.5); opacity: 1; } to { transform: scale(1.6); opacity: 0; } }
 
-    .chart { position: relative; height: 270px; }
+    .chart { position: relative; height: 270px; min-height: 270px; }
     .chart svg { width: 100%; height: 100%; overflow: hidden; display: block; }
+    .chart .sk { position: absolute; inset: 18px; border-radius: 16px; background: linear-gradient(90deg, rgba(15,29,58,.04), rgba(29,92,240,.08), rgba(15,29,58,.04)); background-size: 200% 100%; animation: shimmer 1.2s linear infinite; }
+    @keyframes shimmer { to { background-position: -200% 0; } }
     .chart .gl { stroke: rgba(15,29,58,.07); } .chart .ax { font-family: var(--mono); font-size: 10px; fill: var(--ink-3); }
     .chart .l1 { fill: none; stroke: var(--accent); stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round; }
     .chart .l2 { fill: none; stroke: var(--accent-2); stroke-width: 2; stroke-dasharray: 5 5; }
@@ -563,7 +565,11 @@
       $("#range").hidden = id === "solicitudes";
       subtitle();
       if (id === "solicitudes") renderInbox();
-      if (id === "trafico") renderTraffic();
+      if (id === "trafico") {
+        if (!CACHE.vis.has(S.days)) loadVisits();
+        else { S.vis = CACHE.vis.get(S.days) || []; renderTraffic(); }
+      }
+      if (id === "resumen" && S.stats) requestAnimationFrame(() => drawChart(S.stats.series));
       requestAnimationFrame(moveInd);
     };
     $$(".nav-b").forEach((b) => b.addEventListener("click", () => setTab(b.dataset.tab)));
@@ -575,8 +581,9 @@
       const cs = CACHE.stats.get(S.days), cv = CACHE.vis.get(S.days);
       if (cs) { S.stats = cs; renderStats(); subtitle(); }
       if (cv) { S.vis = cv; if (S.tab === "trafico") renderTraffic(); }
-      if (!cs) $(".mn").classList.add("loading");
-      loadStats(); loadVisits();
+      if (!cs) { $(".mn").classList.add("loading"); chartWait(); }
+      loadStats();
+      if (S.tab === "trafico") loadVisits();
     }));
     const RANGE_TXT = { 1: "Hoy", 7: "Últimos 7 días", 30: "Últimos 30 días", 90: "Últimos 90 días" };
     const subtitle = () => {
@@ -590,8 +597,10 @@
     const CACHE = { stats: new Map(), vis: new Map() };
     let reqStats = 0, reqVis = 0;
     const doneLoading = () => $(".mn").classList.toggle("loading", false);
+    const chartWait = () => { const box = $("#chart"); if (box && !box.querySelector("svg")) box.innerHTML = '<div class="sk" aria-hidden="true"></div>'; };
     const loadStats = async () => {
       const days = S.days, id = ++reqStats;
+      if (!CACHE.stats.get(days)) chartWait();
       const { res, data } = await api(`/api/stats?days=${days}`);
       if (res.status === 401) return showLogin();
       if (!res.ok) { if (id === reqStats) doneLoading(); return; }
@@ -601,11 +610,15 @@
       S.stats = data; renderStats(); subtitle();
     };
     const prefetch = async () => {
-      for (const d of [1, 7, 30, 90]) {
-        if (d === S.days) continue;
-        const [st, vi] = await Promise.all([api(`/api/stats?days=${d}`), api(`/api/visitas?days=${d}`)]);
-        if (st.res.ok) CACHE.stats.set(d, st.data);
-        if (vi.res.ok) CACHE.vis.set(d, vi.data.items || []);
+      // Solo stats (liviano vs visitas), de a uno, en idle — no satura Railway/Vercel
+      for (const d of [1, 30, 90]) {
+        if (d === S.days || CACHE.stats.has(d)) continue;
+        await new Promise((r) => setTimeout(r, 1200));
+        if (document.visibilityState !== "visible" || app.hidden) return;
+        try {
+          const { res, data } = await api(`/api/stats?days=${d}`);
+          if (res.ok) CACHE.stats.set(d, data);
+        } catch {}
       }
     };
     const loadSols = async () => {
@@ -631,8 +644,10 @@
     };
     let prefetched = false;
     const loadAll = async () => {
-      await Promise.all([loadStats(), loadSols(), loadVisits()]);
-      if (!prefetched) { prefetched = true; prefetch(); }
+      // Resumen no necesita /api/visitas (hasta 2000 filas); eso solo al abrir Tráfico
+      await Promise.all([loadStats(), loadSols()]);
+      if (S.tab === "trafico") await loadVisits();
+      if (!prefetched) { prefetched = true; setTimeout(prefetch, 2500); }
     };
     setInterval(() => { if (!app.hidden && document.visibilityState === "visible") { loadStats(); loadSols(); if (S.tab === "trafico") loadVisits(); } }, 30000);
 
@@ -700,35 +715,44 @@
 
     /* Gráfico de área con tooltip */
     const drawChart = (series) => {
-      const box = $("#chart"), W = Math.max(300, box.clientWidth), H = box.clientHeight, P = { l: 34, r: 10, t: 10, b: 26 };
-      const iw = W - P.l - P.r, ih = H - P.t - P.b, len = series.length;
-      const max = Math.max(4, ...series.map((x) => x.pageviews));
-      const step = Math.pow(10, Math.floor(Math.log10(max))); const top = Math.ceil(max / step) * step;
-      const X = (i) => P.l + (len <= 1 ? iw / 2 : (i / (len - 1)) * iw), Y = (v) => P.t + ih - (v / top) * ih;
-      const path = (k) => series.map((x, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(x[k]).toFixed(1)}`).join("");
-      const lbl = (x) => (S.days === 1 ? x.label : new Date(x.label + "T12:00:00").toLocaleDateString("es-PE", { day: "2-digit", month: "short" }));
-      const every = Math.ceil(len / 8);
-      let g = ""; for (let k = 0; k <= 4; k++) { const v = (top / 4) * k, y = Y(v); g += `<line class="gl" x1="${P.l}" x2="${W - P.r}" y1="${y}" y2="${y}"/><text class="ax" x="${P.l - 8}" y="${y + 3}" text-anchor="end">${Math.round(v)}</text>`; }
-      series.forEach((x, i) => { if (i % every === 0 || i === len - 1) g += `<text class="ax" x="${X(i)}" y="${H - 6}" text-anchor="middle">${lbl(x)}</text>`; });
-      box.innerHTML = `<svg viewBox="0 0 ${W} ${H}"><defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d5cf0" stop-opacity=".28"/><stop offset="1" stop-color="#1d5cf0" stop-opacity="0"/></linearGradient></defs>${g}
-        <path d="${path("pageviews")} L${X(len - 1)},${P.t + ih} L${X(0)},${P.t + ih}Z" fill="url(#ga)"/><path class="l1" d="${path("pageviews")}"/><path class="l2" d="${path("visitors")}"/>
-        <line class="hl" id="hl" y1="${P.t}" y2="${P.t + ih}" x1="-9" x2="-9"/><circle id="hd" r="5" fill="#fff" stroke="#1d5cf0" stroke-width="3" cx="-9" cy="-9" opacity="0"/></svg><div class="tip" id="tip" style="opacity:0"></div>`;
-      const svg = box.querySelector("svg"), tip = $("#tip", box);
-      svg.addEventListener("pointermove", (e) => {
-        const r = svg.getBoundingClientRect(), x = ((e.clientX - r.left) / r.width) * W;
-        const i = Math.max(0, Math.min(len - 1, Math.round(((x - P.l) / iw) * (len - 1))));
-        const s = series[i]; if (!s) return;
-        $("#hl", box).setAttribute("x1", X(i)); $("#hl", box).setAttribute("x2", X(i));
-        $("#hd", box).setAttribute("cx", X(i)); $("#hd", box).setAttribute("cy", Y(s.pageviews)); $("#hd", box).setAttribute("opacity", 1);
-        tip.style.opacity = 1;
-        const tw = tip.offsetWidth || 170, th = tip.offsetHeight || 70;
-        let px = (X(i) / W) * r.width, py = (Y(s.pageviews) / H) * r.height;
-        px = Math.min(Math.max(px, tw / 2 + 4), r.width - tw / 2 - 4);
-        tip.classList.toggle("below", py - th - 14 < 0);
-        tip.style.left = px + "px"; tip.style.top = py + "px";
-        tip.innerHTML = `<b>${S.days === 1 ? "Hoy " + s.label : new Date(s.label + "T12:00:00").toLocaleDateString("es-PE", { weekday: "short", day: "2-digit", month: "short" })}</b><div><i style="background:#4f8bff"></i>${n(s.pageviews)} páginas vistas</div><div><i style="background:#22b8ff"></i>${n(s.visitors)} visitantes</div>`;
-      });
-      svg.addEventListener("pointerleave", () => { tip.style.opacity = 0; $("#hl", box).setAttribute("x1", -9); $("#hl", box).setAttribute("x2", -9); $("#hd", box).setAttribute("opacity", 0); });
+      const box = $("#chart");
+      if (!box) return;
+      if (!series || !series.length) { box.innerHTML = empty("Sin datos en este periodo"); return; }
+      const paint = () => {
+        const W = Math.max(300, box.clientWidth || box.parentElement?.clientWidth || 640);
+        const H = Math.max(220, box.clientHeight || 270);
+        const P = { l: 34, r: 10, t: 10, b: 26 };
+        const iw = W - P.l - P.r, ih = H - P.t - P.b, len = series.length;
+        const max = Math.max(4, ...series.map((x) => +x.pageviews || 0), ...series.map((x) => +x.visitors || 0));
+        const step = Math.pow(10, Math.floor(Math.log10(max))); const top = Math.ceil(max / step) * step;
+        const X = (i) => P.l + (len <= 1 ? iw / 2 : (i / (len - 1)) * iw);
+        const Y = (v) => P.t + ih - ((+v || 0) / top) * ih;
+        const path = (k) => series.map((x, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(x[k]).toFixed(1)}`).join("");
+        const lbl = (x) => (S.days === 1 ? x.label : new Date(x.label + "T12:00:00").toLocaleDateString("es-PE", { day: "2-digit", month: "short" }));
+        const every = Math.ceil(len / 8);
+        let g = ""; for (let k = 0; k <= 4; k++) { const v = (top / 4) * k, y = Y(v); g += `<line class="gl" x1="${P.l}" x2="${W - P.r}" y1="${y}" y2="${y}"/><text class="ax" x="${P.l - 8}" y="${y + 3}" text-anchor="end">${Math.round(v)}</text>`; }
+        series.forEach((x, i) => { if (i % every === 0 || i === len - 1) g += `<text class="ax" x="${X(i)}" y="${H - 6}" text-anchor="middle">${lbl(x)}</text>`; });
+        box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d5cf0" stop-opacity=".28"/><stop offset="1" stop-color="#1d5cf0" stop-opacity="0"/></linearGradient></defs>${g}
+          <path d="${path("pageviews")} L${X(len - 1)},${P.t + ih} L${X(0)},${P.t + ih}Z" fill="url(#ga)"/><path class="l1" d="${path("pageviews")}"/><path class="l2" d="${path("visitors")}"/>
+          <line class="hl" id="hl" y1="${P.t}" y2="${P.t + ih}" x1="-9" x2="-9"/><circle id="hd" r="5" fill="#fff" stroke="#1d5cf0" stroke-width="3" cx="-9" cy="-9" opacity="0"/></svg><div class="tip" id="tip" style="opacity:0"></div>`;
+        const svg = box.querySelector("svg"), tip = $("#tip", box);
+        svg.addEventListener("pointermove", (e) => {
+          const r = svg.getBoundingClientRect(), x = ((e.clientX - r.left) / r.width) * W;
+          const i = Math.max(0, Math.min(len - 1, Math.round(((x - P.l) / iw) * (len - 1))));
+          const s = series[i]; if (!s) return;
+          $("#hl", box).setAttribute("x1", X(i)); $("#hl", box).setAttribute("x2", X(i));
+          $("#hd", box).setAttribute("cx", X(i)); $("#hd", box).setAttribute("cy", Y(s.pageviews)); $("#hd", box).setAttribute("opacity", 1);
+          tip.style.opacity = 1;
+          const tw = tip.offsetWidth || 170, th = tip.offsetHeight || 70;
+          let px = (X(i) / W) * r.width, py = (Y(s.pageviews) / H) * r.height;
+          px = Math.min(Math.max(px, tw / 2 + 4), r.width - tw / 2 - 4);
+          tip.classList.toggle("below", py - th - 14 < 0);
+          tip.style.left = px + "px"; tip.style.top = py + "px";
+          tip.innerHTML = `<b>${S.days === 1 ? "Hoy " + s.label : new Date(s.label + "T12:00:00").toLocaleDateString("es-PE", { weekday: "short", day: "2-digit", month: "short" })}</b><div><i style="background:#4f8bff"></i>${n(s.pageviews)} páginas vistas</div><div><i style="background:#22b8ff"></i>${n(s.visitors)} visitantes</div>`;
+        });
+        svg.addEventListener("pointerleave", () => { tip.style.opacity = 0; $("#hl", box).setAttribute("x1", -9); $("#hl", box).setAttribute("x2", -9); $("#hd", box).setAttribute("opacity", 0); });
+      };
+      requestAnimationFrame(() => requestAnimationFrame(paint));
     };
     let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if (S.stats && S.tab === "resumen") drawChart(S.stats.series); moveInd(); }, 150); });
 

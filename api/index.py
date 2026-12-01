@@ -129,6 +129,8 @@ def ensure_tables():
     CREATE INDEX IF NOT EXISTS vertex_web_visitas_path_idx ON {TABLE_VIS} (path);
     CREATE INDEX IF NOT EXISTS vertex_web_visitas_seen_idx ON {TABLE_VIS} (last_seen DESC);
     CREATE INDEX IF NOT EXISTS vertex_web_visitas_vid_idx ON {TABLE_VIS} (vid);
+    CREATE INDEX IF NOT EXISTS vertex_web_visitas_created_vid_idx ON {TABLE_VIS} (created_at DESC, vid);
+    CREATE INDEX IF NOT EXISTS vertex_web_visitas_created_sid_idx ON {TABLE_VIS} (created_at DESC, sid);
     """
     with db() as conn:
         with conn.cursor() as cur:
@@ -438,6 +440,8 @@ def api_stats():
         days = 7
     days = days if days in (1, 7, 30, 90) else 7
     a, b, prev = _range(days)
+    cols = f"""id, created_at, last_seen, path, referrer, source, country, city, device, browser, os,
+               duration_s, scroll_pct, ip, vid, sid, {KEY_V} AS kv, {KEY_S} AS ks, {PATH} AS pth"""
     if days <= 1:
         series = f"""SELECT h AS slot, lpad(h::text, 2, '0') || 'h' AS label, COALESCE(x.pv, 0)::int AS pageviews, COALESCE(x.uv, 0)::int AS visitors
             FROM generate_series(0, 23) h LEFT JOIN (
@@ -449,11 +453,12 @@ def api_stats():
             LEFT JOIN (SELECT (created_at AT TIME ZONE '{LIMA}')::date AS dd, COUNT(*) AS pv, COUNT(DISTINCT kv) AS uv FROM v GROUP BY 1) x
             ON x.dd = d::date ORDER BY d"""
     sql = f"""
-    WITH v AS (SELECT *, {KEY_V} AS kv, {KEY_S} AS ks, {PATH} AS pth FROM {TABLE_VIS} WHERE created_at >= %(a)s AND created_at < %(b)s),
-    pv AS (SELECT *, {KEY_V} AS kv, {KEY_S} AS ks FROM {TABLE_VIS} WHERE created_at >= %(p)s AND created_at < %(a)s),
+    WITH v AS (SELECT {cols} FROM {TABLE_VIS} WHERE created_at >= %(a)s AND created_at < %(b)s),
+    pv AS (SELECT {KEY_V} AS kv, {KEY_S} AS ks, duration_s FROM {TABLE_VIS} WHERE created_at >= %(p)s AND created_at < %(a)s),
     s AS (SELECT ks, COUNT(*) AS pages, SUM(duration_s) AS dur FROM v GROUP BY ks),
     ps AS (SELECT ks, COUNT(*) AS pages, SUM(duration_s) AS dur FROM pv GROUP BY ks),
-    lv AS (SELECT *, {KEY_V} AS kv, {PATH} AS pth FROM {TABLE_VIS} WHERE last_seen >= NOW() - INTERVAL '90 seconds')
+    lv AS (SELECT {KEY_V} AS kv, {PATH} AS pth, country, city, device, browser, source, duration_s, last_seen, created_at
+           FROM {TABLE_VIS} WHERE last_seen >= NOW() - INTERVAL '90 seconds')
     SELECT json_build_object(
       'summary', {_sum_sql("v", "s")},
       'previous', {_sum_sql("pv", "ps")},
