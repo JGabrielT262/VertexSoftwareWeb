@@ -566,7 +566,7 @@ def api_stats():
             ON x.dd = d::date ORDER BY d"""
     sql = f"""
     WITH v AS (SELECT {cols} FROM {TABLE_VIS} WHERE created_at >= %(a)s AND created_at < %(b)s),
-    pv AS (SELECT {KEY_V} AS kv, {KEY_S} AS ks, duration_s FROM {TABLE_VIS} WHERE created_at >= %(p)s AND created_at < %(a)s),
+    pv AS (SELECT {KEY_V} AS kv, {KEY_S} AS ks, duration_s, scroll_pct FROM {TABLE_VIS} WHERE created_at >= %(p)s AND created_at < %(a)s),
     s AS (SELECT ks, COUNT(*) AS pages, SUM(duration_s) AS dur FROM v GROUP BY ks),
     ps AS (SELECT ks, COUNT(*) AS pages, SUM(duration_s) AS dur FROM pv GROUP BY ks),
     lv AS (SELECT {KEY_V} AS kv, {PATH} AS pth, country, region, city, device, browser, source, duration_s, last_seen, created_at
