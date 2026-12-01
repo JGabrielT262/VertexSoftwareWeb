@@ -885,6 +885,14 @@ input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; background: v
   align-items: center; gap: clamp(24px, 4vw, 72px);
 }
 .hero-copy { perspective: 1200px; }
+.hero-lead {
+  margin: 18px 0 0;
+  max-width: 36ch;
+  font-size: clamp(15px, 1.35vw, 18px);
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+.hero-copy .actions { margin-top: 22px; }
 .hero .hero-title {
   font-size: clamp(56px, 8.2vw, 172px);
   line-height: .9;

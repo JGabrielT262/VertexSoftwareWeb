@@ -1,6 +1,19 @@
+# Vertex Global — https://www.vertexglobal.site
 User-agent: *
+Allow: /
+Disallow: /admin.html
+Disallow: /api/
+Disallow: /api/*
+
+User-agent: Googlebot
+Allow: /
+Disallow: /admin.html
+Disallow: /api/
+
+User-agent: Bingbot
 Allow: /
 Disallow: /admin.html
 Disallow: /api/
 
 Sitemap: https://www.vertexglobal.site/sitemap.xml
+Host: https://www.vertexglobal.site
