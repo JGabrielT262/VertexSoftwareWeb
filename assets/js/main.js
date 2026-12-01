@@ -1429,7 +1429,7 @@
     const msgs = toast ? JSON.parse(toast.dataset.toasts || "[]") : [];
     const fmt = (v, dec) => v.toLocaleString("es-PE", { minimumFractionDigits: dec, maximumFractionDigits: dec });
     const count = (view) => view.querySelectorAll("[data-to]").forEach((b) => {
-      const to = parseFloat(b.dataset.to), dec = String(b.dataset.to).includes(".") ? 1 : 0, pre = b.dataset.pre || "", suf = b.dataset.suf || "";
+      const to = parseFloat(b.dataset.to), dec = (String(b.dataset.to).split(".")[1] || "").length, pre = b.dataset.pre || "", suf = b.dataset.suf || "";
       if (still) { b.textContent = pre + fmt(to, dec) + suf; return; }
       const t0 = performance.now(), D = 1000;
       const step = (t) => { const k = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - k, 3); b.textContent = pre + fmt(to * e, dec) + suf; if (k < 1) requestAnimationFrame(step); };
