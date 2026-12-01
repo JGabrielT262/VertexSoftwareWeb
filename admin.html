@@ -492,6 +492,14 @@
     let regionNames = null; try { regionNames = new Intl.DisplayNames(["es"], { type: "region" }); } catch {}
     const flag = (cc) => (cc && /^[A-Z]{2}$/.test(cc) ? String.fromCodePoint(...[...cc].map((c) => 127397 + c.charCodeAt(0))) : "🌐");
     const country = (cc) => (cc ? (regionNames ? regionNames.of(cc) : cc) : "Desconocido");
+    const locLine = (x) => {
+      const parts = [];
+      const city = (x.city || "").trim(), region = (x.region || "").trim(), cc = (x.country || "").trim();
+      if (city) parts.push(city);
+      if (region && region.toLowerCase() !== city.toLowerCase()) parts.push(region);
+      if (cc) parts.push(country(cc));
+      return parts.join(", ") || "Desconocido";
+    };
     const dur = (s) => { s = Math.round(s || 0); if (!s) return "—"; if (s < 60) return s + " s"; const m = Math.floor(s / 60); return m < 60 ? `${m} min ${s % 60 ? (s % 60) + " s" : ""}`.trim() : `${Math.floor(m / 60)} h ${m % 60} min`; };
     const ago = (iso) => { const d = (Date.now() - new Date(iso)) / 1000; if (d < 60) return "ahora"; if (d < 3600) return `hace ${Math.floor(d / 60)} min`; if (d < 86400) return `hace ${Math.floor(d / 3600)} h`; if (d < 86400 * 7) return `hace ${Math.floor(d / 86400)} d`; return new Date(iso).toLocaleDateString("es-PE", { day: "2-digit", month: "short" }); };
     const fullDate = (iso) => new Date(iso).toLocaleString("es-PE", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Lima" });
@@ -676,7 +684,7 @@
       $("#live-n").textContent = `${d.live.n} activos`;
       $("#live").innerHTML = d.live.items.length ? d.live.items.map((x) => `
         <div class="live-row"><span class="fl">${flag(x.country)}</span>
-          <div><b>${esc(pageName(x.path))}</b><small>${esc([x.city, country(x.country)].filter(Boolean).join(", "))} · ${esc(x.device || "")} · ${esc(x.source || "")}</small></div>
+          <div><b>${esc(pageName(x.path))}</b><small>${esc(locLine(x))} · ${esc(x.device || "")} · ${esc(x.source || "")}</small></div>
           <em>${dur(x.duration_s) === "—" ? "recién" : dur(x.duration_s)}</em></div>`).join("") : empty("Nadie navegando en este momento", ICON.live);
 
       const pg = d.pages, pmax = Math.max(1, ...pg.map((x) => x.views));
@@ -834,7 +842,7 @@
         <td><span class="pg"><b style="font-weight:500">${new Date(x.created_at).toLocaleDateString("es-PE", { day: "2-digit", month: "short", timeZone: "America/Lima" })}</b><small>${new Date(x.created_at).toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit", timeZone: "America/Lima" })}</small></span></td>
         <td class="pg"><b>${esc(pageName(x.path))}</b><small>${esc(x.path)}</small></td>
         <td><span class="nm" style="display:flex;align-items:center;gap:8px"><span class="src-ic" style="--c:${SRC_C[x.source] || "#64748b"}">${esc((x.source || "?")[0].toUpperCase())}</span>${esc(x.source || "—")}</span></td>
-        <td><span class="loc"><span class="fl">${flag(x.country)}</span>${esc([x.city, x.country ? country(x.country) : ""].filter(Boolean).join(", ") || "Desconocido")}</span></td>
+        <td><span class="loc"><span class="fl">${flag(x.country)}</span>${esc(locLine(x))}</span></td>
         <td><span class="dev">${devIcon(x.device)}${esc([x.browser, x.os].filter(Boolean).join(" · ") || "—")}</span></td>
         <td class="num"><span class="dur">${dur(x.duration_s)}</span></td>
         <td class="num">${x.scroll_pct ? `<span class="scr"><i style="width:${x.scroll_pct}%"></i></span> ${x.scroll_pct}%` : "—"}</td></tr>`).join("") : `<tr><td colspan="7">${empty("Sin visitas en este periodo")}</td></tr>`;

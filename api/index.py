@@ -14,7 +14,9 @@ import secrets
 import time
 from datetime import datetime, timedelta, timezone
 from functools import wraps
-from urllib.parse import unquote, urlparse
+import json
+from urllib.parse import unquote, urlparse, quote
+from urllib.request import Request, urlopen
 
 from dotenv import load_dotenv
 from flask import Flask, jsonify, request, send_from_directory, session
@@ -185,12 +187,98 @@ def client_ip() -> str:
     return (h.get("X-Forwarded-For") or h.get("X-Real-IP") or request.remote_addr or "").split(",")[0].strip()
 
 
+# ISO 3166-2:PE → nombre (Vercel a menudo manda solo el código, p. ej. LAL)
+PE_REGIONS = {
+    "AMA": "Amazonas", "ANC": "Áncash", "APU": "Apurímac", "ARE": "Arequipa", "AYA": "Ayacucho",
+    "CAJ": "Cajamarca", "CAL": "Callao", "CUS": "Cusco", "HUV": "Huancavelica", "HUC": "Huánuco",
+    "ICA": "Ica", "JUN": "Junín", "LAL": "La Libertad", "LAM": "Lambayeque", "LIM": "Lima",
+    "LOR": "Loreto", "MDD": "Madre de Dios", "MOQ": "Moquegua", "PAS": "Pasco", "PIU": "Piura",
+    "PUN": "Puno", "SAM": "San Martín", "TAC": "Tacna", "TUM": "Tumbes", "UCA": "Ucayali",
+}
+_PE_REGION_NAMES = {v.lower() for v in PE_REGIONS.values()} | {"la libertad", "ancash", "apurimac", "huanuco", "junin", "san martin"}
+_geo_cache: dict[str, tuple[float, str, str, str]] = {}
+
+
+def _private_ip(ip: str) -> bool:
+    if not ip or ip in ("127.0.0.1", "::1", "localhost"):
+        return True
+    return bool(re.match(r"^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|fc|fd|fe80)", ip, re.I))
+
+
+def _norm_region(country: str, region: str) -> str:
+    r = (region or "").strip()
+    if not r:
+        return ""
+    if country == "PE" and len(r) <= 3:
+        return PE_REGIONS.get(r.upper(), r)
+    return r[:80]
+
+
+def _lookup_ip_geo(ip: str) -> tuple[str, str, str]:
+    """Enriquece ciudad/distrito vía ip-api (mejor detalle en provincias del Perú)."""
+    now = time.time()
+    hit = _geo_cache.get(ip)
+    if hit and now - hit[0] < 86400:
+        return hit[1], hit[2], hit[3]
+    try:
+        url = f"http://ip-api.com/json/{quote(ip)}?fields=status,countryCode,regionName,city,district&lang=es"
+        req = Request(url, headers={"User-Agent": "VertexGlobal/1.0"})
+        with urlopen(req, timeout=1.6) as resp:
+            data = json.loads(resp.read().decode("utf-8", "ignore") or "{}")
+        if data.get("status") != "success":
+            return "", "", ""
+        country = (data.get("countryCode") or "").strip().upper()[:2]
+        region = (data.get("regionName") or "").strip()[:80]
+        city = (data.get("city") or "").strip()[:120]
+        district = (data.get("district") or "").strip()[:120]
+        # Preferir distrito/provincia cuando aporta más detalle (p. ej. Pataz)
+        if district and district.lower() not in {city.lower(), region.lower()}:
+            if not city or city.lower() == region.lower():
+                city = district
+            elif district.lower() not in city.lower():
+                city = f"{district}"[:120]
+        out = (country, region, city)
+        _geo_cache[ip] = (now, *out)
+        if len(_geo_cache) > 2000:
+            for k in list(_geo_cache.keys())[:500]:
+                _geo_cache.pop(k, None)
+        return out
+    except Exception:
+        return "", "", ""
+
+
 def client_geo() -> tuple[str, str, str]:
+    """País, región/departamento, ciudad/distrito lo más detallado posible."""
     h = request.headers
     country = (h.get("X-Vercel-IP-Country") or h.get("CF-IPCountry") or "").strip().upper()[:2]
-    region = unquote(h.get("X-Vercel-IP-Country-Region") or "").strip()[:80]
+    region = _norm_region(country, unquote(h.get("X-Vercel-IP-Country-Region") or "").strip())
     city = unquote(h.get("X-Vercel-IP-City") or "").strip()[:120]
-    return country, region, city
+
+    # A veces Vercel pone el departamento en "city" (p. ej. "La Libertad")
+    if city and city.lower() in _PE_REGION_NAMES:
+        if not region:
+            region = city
+        city = ""
+
+    ip = client_ip()
+    need_lookup = (not _private_ip(ip)) and (not city or not region or not country)
+    if need_lookup:
+        c2, r2, city2 = _lookup_ip_geo(ip)
+        if not country and c2:
+            country = c2
+        if r2:
+            region = _norm_region(country or c2, r2) or region
+        if city2 and city2.lower() not in _PE_REGION_NAMES:
+            city = city2
+        elif city2 and not city:
+            # Solo departamento como city en la API externa: úsalo como región
+            if not region:
+                region = city2
+
+    if country == "PE":
+        region = _norm_region("PE", region)
+
+    return country, (region or "")[:80], (city or "")[:120]
 
 
 BOT_RE = re.compile(
@@ -440,7 +528,7 @@ def api_stats():
         days = 7
     days = days if days in (1, 7, 30, 90) else 7
     a, b, prev = _range(days)
-    cols = f"""id, created_at, last_seen, path, referrer, source, country, city, device, browser, os,
+    cols = f"""id, created_at, last_seen, path, referrer, source, country, region, city, device, browser, os,
                duration_s, scroll_pct, ip, vid, sid, {KEY_V} AS kv, {KEY_S} AS ks, {PATH} AS pth"""
     if days <= 1:
         series = f"""SELECT h AS slot, lpad(h::text, 2, '0') || 'h' AS label, COALESCE(x.pv, 0)::int AS pageviews, COALESCE(x.uv, 0)::int AS visitors
@@ -457,14 +545,14 @@ def api_stats():
     pv AS (SELECT {KEY_V} AS kv, {KEY_S} AS ks, duration_s FROM {TABLE_VIS} WHERE created_at >= %(p)s AND created_at < %(a)s),
     s AS (SELECT ks, COUNT(*) AS pages, SUM(duration_s) AS dur FROM v GROUP BY ks),
     ps AS (SELECT ks, COUNT(*) AS pages, SUM(duration_s) AS dur FROM pv GROUP BY ks),
-    lv AS (SELECT {KEY_V} AS kv, {PATH} AS pth, country, city, device, browser, source, duration_s, last_seen, created_at
+    lv AS (SELECT {KEY_V} AS kv, {PATH} AS pth, country, region, city, device, browser, source, duration_s, last_seen, created_at
            FROM {TABLE_VIS} WHERE last_seen >= NOW() - INTERVAL '90 seconds')
     SELECT json_build_object(
       'summary', {_sum_sql("v", "s")},
       'previous', {_sum_sql("pv", "ps")},
       'live_n', (SELECT COUNT(DISTINCT kv) FROM lv)::int,
       'live', COALESCE((SELECT json_agg(t) FROM (
-          SELECT DISTINCT ON (kv) pth AS path, country, city, device, browser, source, duration_s, last_seen, created_at
+          SELECT DISTINCT ON (kv) pth AS path, country, region, city, device, browser, source, duration_s, last_seen, created_at
           FROM lv ORDER BY kv, last_seen DESC LIMIT 30) t), '[]'::json),
       'series', COALESCE((SELECT json_agg(t) FROM ({series}) t), '[]'::json),
       'hours', (SELECT json_agg(COALESCE(x.n, 0) ORDER BY h) FROM generate_series(0, 23) h LEFT JOIN (
@@ -479,7 +567,7 @@ def api_stats():
             FROM v ORDER BY ks, created_at) q
           WHERE src <> 'Interno' GROUP BY 1 ORDER BY n DESC LIMIT 10) t), '[]'::json),
       'countries', {_top("NULLIF(country, '')", 10)},
-      'cities', {_top("city || '|' || country", 10, "city <> ''")},
+      'cities', {_top("CONCAT_WS(', ', NULLIF(city,''), CASE WHEN region <> '' AND region IS DISTINCT FROM city THEN region END) || '|' || country", 12, "city <> '' OR region <> ''")},
       'devices', {_top("NULLIF(device, '')", 4)},
       'browsers', {_top("NULLIF(browser, '')", 6)},
       'systems', {_top("NULLIF(os, '')", 6)},
