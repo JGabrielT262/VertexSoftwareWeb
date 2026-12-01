@@ -160,7 +160,7 @@
         <div class="wordmark reveal" data-wordmark aria-hidden="true"></div>
         <div class="bottom mono">
           <span>© <span data-year></span> Vertex Global · RUC ${SITE.ruc}. Todos los derechos reservados.</span>
-          <span class="ft-legal"><a href="privacidad.html">Privacidad</a> · <a href="terminos.html">Términos</a> · <a href="admin.html" class="ft-admin" rel="nofollow"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg>Iniciar sesión</a></span>
+          <span class="ft-legal"><a href="privacidad.html">Privacidad</a> · <a href="terminos.html">Términos</a> · <a href="admin.html" class="ft-admin" rel="nofollow noopener" target="_blank"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg>Iniciar sesión</a></span>
           <a href="#top" data-top>Volver arriba ↑</a>
         </div>
       </div>
