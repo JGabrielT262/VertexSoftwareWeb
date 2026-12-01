@@ -58,19 +58,43 @@ app.config.update(
 _pool = None
 
 
+def _connect():
+    if not DATABASE_URL:
+        raise RuntimeError("Falta DATABASE_URL")
+    return psycopg2.connect(
+        DATABASE_URL,
+        connect_timeout=5,
+        options="-c statement_timeout=8000",
+        keepalives=1,
+        keepalives_idle=30,
+        keepalives_interval=10,
+        keepalives_count=3,
+    )
+
+
 def _get_pool():
+    """Pool solo en local. En Vercel el pool retiene conexiones entre invocaciones y se cuelga."""
     global _pool
     if _pool is None:
-        if not DATABASE_URL:
-            raise RuntimeError("Falta DATABASE_URL")
-        _pool = psycopg2.pool.ThreadedConnectionPool(1, 6, DATABASE_URL, connect_timeout=10,
+        _pool = psycopg2.pool.ThreadedConnectionPool(1, 4, DATABASE_URL, connect_timeout=5,
                                                      keepalives=1, keepalives_idle=30)
     return _pool
 
 
 @contextmanager
 def db():
-    """Conexión reutilizable (evita reconectar en cada petición). Hace commit/rollback al salir."""
+    """Conexión corta. En Vercel: 1 connect/close por request (evita pool zombie)."""
+    if ON_VERCEL:
+        conn = _connect()
+        try:
+            with conn:
+                yield conn
+        finally:
+            try:
+                conn.close()
+            except Exception:
+                pass
+        return
     pool = _get_pool()
     conn = pool.getconn()
     broken = False
@@ -131,11 +155,10 @@ def ensure_tables():
     CREATE INDEX IF NOT EXISTS vertex_web_visitas_path_idx ON {TABLE_VIS} (path);
     CREATE INDEX IF NOT EXISTS vertex_web_visitas_seen_idx ON {TABLE_VIS} (last_seen DESC);
     CREATE INDEX IF NOT EXISTS vertex_web_visitas_vid_idx ON {TABLE_VIS} (vid);
-    CREATE INDEX IF NOT EXISTS vertex_web_visitas_created_vid_idx ON {TABLE_VIS} (created_at DESC, vid);
-    CREATE INDEX IF NOT EXISTS vertex_web_visitas_created_sid_idx ON {TABLE_VIS} (created_at DESC, sid);
     """
     with db() as conn:
         with conn.cursor() as cur:
+            # No crear índices compuestos aquí: en el primer request de Vercel bloquean la API.
             cur.execute(sql)
         conn.commit()
 
@@ -223,7 +246,7 @@ def _lookup_ip_geo(ip: str) -> tuple[str, str, str]:
     try:
         url = f"http://ip-api.com/json/{quote(ip)}?fields=status,countryCode,regionName,city,district&lang=es"
         req = Request(url, headers={"User-Agent": "VertexGlobal/1.0"})
-        with urlopen(req, timeout=1.6) as resp:
+        with urlopen(req, timeout=0.7) as resp:
             data = json.loads(resp.read().decode("utf-8", "ignore") or "{}")
         if data.get("status") != "success":
             return "", "", ""
@@ -528,8 +551,9 @@ def api_stats():
         days = 7
     days = days if days in (1, 7, 30, 90) else 7
     a, b, prev = _range(days)
-    cols = f"""id, created_at, last_seen, path, referrer, source, country, region, city, device, browser, os,
-               duration_s, scroll_pct, ip, vid, sid, {KEY_V} AS kv, {KEY_S} AS ks, {PATH} AS pth"""
+    # Solo columnas usadas (menos I/O). kv/ks calculados una vez.
+    cols = f"""created_at, path, referrer, source, country, region, city, device, browser, os,
+               duration_s, scroll_pct, {KEY_V} AS kv, {KEY_S} AS ks, {PATH} AS pth"""
     if days <= 1:
         series = f"""SELECT h AS slot, lpad(h::text, 2, '0') || 'h' AS label, COALESCE(x.pv, 0)::int AS pageviews, COALESCE(x.uv, 0)::int AS visitors
             FROM generate_series(0, 23) h LEFT JOIN (
@@ -562,10 +586,9 @@ def api_stats():
                  COALESCE(ROUND(AVG(NULLIF(duration_s, 0))), 0)::int AS avg_s, COALESCE(ROUND(AVG(NULLIF(scroll_pct, 0))), 0)::int AS scroll
           FROM v GROUP BY 1 ORDER BY views DESC LIMIT 12) t), '[]'::json),
       'sources', COALESCE((SELECT json_agg(t) FROM (
-          SELECT src AS k, COUNT(*)::int AS n FROM (
-            SELECT DISTINCT ON (ks) CASE WHEN source <> '' THEN source WHEN referrer = '' THEN 'Directo' ELSE 'Otro' END AS src
-            FROM v ORDER BY ks, created_at) q
-          WHERE src <> 'Interno' GROUP BY 1 ORDER BY n DESC LIMIT 10) t), '[]'::json),
+          SELECT COALESCE(NULLIF(source,''), CASE WHEN referrer = '' THEN 'Directo' ELSE 'Otro' END) AS k, COUNT(*)::int AS n
+          FROM v WHERE COALESCE(NULLIF(source,''), '') <> 'Interno'
+          GROUP BY 1 ORDER BY n DESC LIMIT 10) t), '[]'::json),
       'countries', {_top("NULLIF(country, '')", 10)},
       'cities', {_top("CONCAT_WS(', ', NULLIF(city,''), CASE WHEN region <> '' AND region IS DISTINCT FROM city THEN region END) || '|' || country", 12, "city <> '' OR region <> ''")},
       'devices', {_top("NULLIF(device, '')", 4)},
@@ -582,6 +605,7 @@ def api_stats():
     try:
         with db() as conn:
             with conn.cursor() as cur:
+                cur.execute("SET LOCAL statement_timeout = '8000'")
                 cur.execute(sql, {"a": a, "b": b, "p": prev})
                 d = cur.fetchone()[0]
         cur_sum, sol = d["summary"], d["sol"]

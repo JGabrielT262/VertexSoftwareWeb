@@ -508,11 +508,18 @@
     const empty = (txt, ic = ICON.chart) => `<div class="empty">${ic}<span>${txt}</span></div>`;
 
     const api = async (url, opts = {}) => {
+      const ctrl = new AbortController();
+      const ms = opts.timeoutMs || 15000;
+      const t = setTimeout(() => ctrl.abort(), ms);
       try {
-        const res = await fetch(url, { credentials: "same-origin", headers: { "Content-Type": "application/json" }, ...opts });
+        const { timeoutMs, ...rest } = opts;
+        const res = await fetch(url, { credentials: "same-origin", headers: { "Content-Type": "application/json" }, signal: ctrl.signal, ...rest });
         const data = await res.json().catch(() => ({}));
         return { res, data };
-      } catch { return { res: { ok: false, status: 0 }, data: { error: "Sin conexión con el servidor" } }; }
+      } catch (e) {
+        const aborted = e && e.name === "AbortError";
+        return { res: { ok: false, status: 0 }, data: { error: aborted ? "La consulta tardó demasiado" : "Sin conexión con el servidor" } };
+      } finally { clearTimeout(t); }
     };
 
     /* ---------- Login ---------- */
@@ -606,28 +613,23 @@
     let reqStats = 0, reqVis = 0;
     const doneLoading = () => $(".mn").classList.toggle("loading", false);
     const chartWait = () => { const box = $("#chart"); if (box && !box.querySelector("svg")) box.innerHTML = '<div class="sk" aria-hidden="true"></div>'; };
-    const loadStats = async () => {
+    const loadStats = async (attempt = 1) => {
       const days = S.days, id = ++reqStats;
       if (!CACHE.stats.get(days)) chartWait();
-      const { res, data } = await api(`/api/stats?days=${days}`);
+      const { res, data } = await api(`/api/stats?days=${days}`, { timeoutMs: 20000 });
       if (res.status === 401) return showLogin();
-      if (!res.ok) { if (id === reqStats) doneLoading(); return; }
+      if (!res.ok) {
+        if (id !== reqStats) return;
+        if (attempt < 2) return loadStats(attempt + 1);
+        doneLoading();
+        const box = $("#chart");
+        if (box) box.innerHTML = empty(data.error || "No se pudo cargar el gráfico. Pulsa Actualizar.");
+        return;
+      }
       CACHE.stats.set(days, data);
       if (id !== reqStats || days !== S.days) return; // respuesta vieja: se ignora
       doneLoading();
       S.stats = data; renderStats(); subtitle();
-    };
-    const prefetch = async () => {
-      // Solo stats (liviano vs visitas), de a uno, en idle — no satura Railway/Vercel
-      for (const d of [1, 30, 90]) {
-        if (d === S.days || CACHE.stats.has(d)) continue;
-        await new Promise((r) => setTimeout(r, 1200));
-        if (document.visibilityState !== "visible" || app.hidden) return;
-        try {
-          const { res, data } = await api(`/api/stats?days=${d}`);
-          if (res.ok) CACHE.stats.set(d, data);
-        } catch {}
-      }
     };
     const loadSols = async () => {
       const { res, data } = await api("/api/solicitudes");
@@ -650,12 +652,10 @@
       S.vis = data.items || [];
       if (S.tab === "trafico") renderTraffic();
     };
-    let prefetched = false;
     const loadAll = async () => {
-      // Resumen no necesita /api/visitas (hasta 2000 filas); eso solo al abrir Tráfico
+      // Sin prefetch de otros rangos: en Vercel satura la BD y deja el resumen en blanco
       await Promise.all([loadStats(), loadSols()]);
       if (S.tab === "trafico") await loadVisits();
-      if (!prefetched) { prefetched = true; setTimeout(prefetch, 2500); }
     };
     setInterval(() => { if (!app.hidden && document.visibilityState === "visible") { loadStats(); loadSols(); if (S.tab === "trafico") loadVisits(); } }, 30000);
 
