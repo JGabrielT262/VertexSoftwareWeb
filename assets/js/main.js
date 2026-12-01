@@ -1356,6 +1356,146 @@
     go(0);
   });
 
+  /* ---------- Soluciones: catálogo de servicios ---------- */
+  document.querySelectorAll("[data-svx]").forEach((box) => {
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const tabs = [...box.querySelectorAll(".svx-tab")];
+    const panes = [...box.querySelectorAll(".svx-pane")];
+    let cur = 0;
+    const show = (i) => {
+      cur = i;
+      box.style.setProperty("--svxc", tabs[i].style.getPropertyValue("--c"));
+      tabs.forEach((t, k) => { t.classList.toggle("on", k === i); t.setAttribute("aria-selected", k === i ? "true" : "false"); const b = t.querySelector(".svx-bar i"); b.style.animation = "none"; void b.offsetWidth; b.style.animation = ""; });
+      panes.forEach((p, k) => p.classList.toggle("on", k === i));
+    };
+    tabs.forEach((t, k) => {
+      t.addEventListener("click", () => show(k));
+      t.querySelector(".svx-bar i").addEventListener("animationend", () => { if (!still && !box.classList.contains("hold")) show((cur + 1) % tabs.length); });
+    });
+    const list = box.querySelector(".svx-tabs");
+    list.addEventListener("pointerenter", () => box.classList.add("hold"));
+    list.addEventListener("pointerleave", () => box.classList.remove("hold"));
+    if (still) box.classList.add("hold");
+    show(0);
+  });
+
+  /* ---------- Nosotros: pilares como ascenso a la cima ---------- */
+  document.querySelectorAll("[data-pk]").forEach((box) => {
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const cards = [...box.querySelectorAll(".pk-card")];
+    const nodes = [...box.querySelectorAll(".pk-node")];
+    const prog = box.querySelector(".pk-prog");
+    if (prog) { prog.removeAttribute("pathLength"); const L0 = prog.getTotalLength(); prog.style.strokeDasharray = `${L0} ${L0}`; prog.style.strokeDashoffset = String(L0); }
+    const STOPS = [0.1, 0.38, 0.64, 0.87];
+    let cur = 0, hold = false;
+    const show = (i) => {
+      cur = i;
+      box.style.setProperty("--pkc", cards[i].style.getPropertyValue("--c"));
+      cards.forEach((c, k) => { c.classList.toggle("on", k === i); c.classList.toggle("done", k < i); const b = c.querySelector(".pk-bar i"); b.style.animation = "none"; void b.offsetWidth; b.style.animation = ""; });
+      nodes.forEach((n, k) => { n.classList.toggle("on", k === i); n.classList.toggle("done", k < i); });
+      if (prog) { const L = prog.getTotalLength(); prog.style.strokeDasharray = `${L} ${L}`; prog.style.strokeDashoffset = String(L * (1 - STOPS[i])); }
+      box.classList.toggle("top", i === cards.length - 1);
+    };
+    const pick = (k) => { hold = true; box.classList.add("hold"); show(k); };
+    cards.forEach((c, k) => {
+      c.addEventListener("pointerenter", () => pick(k));
+      c.querySelector(".pk-bar i").addEventListener("animationend", () => { if (!hold && !still) show((cur + 1) % cards.length); });
+    });
+    nodes.forEach((n, k) => n.addEventListener("click", () => pick(k)));
+    box.addEventListener("pointerleave", () => { hold = false; box.classList.remove("hold"); show(cur); });
+    if (still) box.classList.add("hold");
+    show(0);
+  });
+
+  /* ---------- Páginas de sistema: beneficios con foco que recorre las tarjetas ---------- */
+  document.querySelectorAll("[data-bn]").forEach((grid) => {
+    const cards = [...grid.querySelectorAll(".bn-card:not(.bn-cta)")];
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches || !cards.length) return;
+    let i = 0, hold = false;
+    const lit = (k) => cards.forEach((c, j) => c.classList.toggle("lit", j === k));
+    cards.forEach((c, k) => { c.addEventListener("pointerenter", () => { hold = true; i = k; lit(k); }); });
+    grid.addEventListener("pointerleave", () => { hold = false; });
+    lit(0);
+    setInterval(() => { if (hold || document.hidden) return; i = (i + 1) % cards.length; lit(i); }, 2200);
+  });
+
+  /* ---------- Páginas de sistema: portada con app en vivo ---------- */
+  document.querySelectorAll("[data-ph2]").forEach((sec) => {
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const views = [...sec.querySelectorAll(".ph2-view")];
+    const menus = [...sec.querySelectorAll(".ph2-mi")];
+    const mods = [...sec.querySelectorAll(".ph2-mod")];
+    const toast = sec.querySelector(".ph2-toast");
+    const msgs = toast ? JSON.parse(toast.dataset.toasts || "[]") : [];
+    const fmt = (v, dec) => v.toLocaleString("es-PE", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    const count = (view) => view.querySelectorAll("[data-to]").forEach((b) => {
+      const to = parseFloat(b.dataset.to), dec = String(b.dataset.to).includes(".") ? 1 : 0, pre = b.dataset.pre || "", suf = b.dataset.suf || "";
+      if (still) { b.textContent = pre + fmt(to, dec) + suf; return; }
+      const t0 = performance.now(), D = 1000;
+      const step = (t) => { const k = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - k, 3); b.textContent = pre + fmt(to * e, dec) + suf; if (k < 1) requestAnimationFrame(step); };
+      requestAnimationFrame(step);
+    });
+    let cur = -1, timer = 0;
+    const show = (i) => {
+      if (i === cur) return; cur = i;
+      views.forEach((v, k) => v.classList.toggle("on", k === i));
+      menus.forEach((m, k) => m.classList.toggle("on", k === i));
+      const d = +views[i].dataset.dock;
+      mods.forEach((m, k) => m.classList.toggle("on", k === d));
+      count(views[i]);
+    };
+    const next = () => show((cur + 1) % views.length);
+    const restart = () => { clearInterval(timer); if (!still) timer = setInterval(() => { if (!document.hidden) next(); }, 5000); };
+    menus.forEach((m, k) => m.addEventListener("click", () => { show(k); restart(); }));
+    mods.forEach((m, k) => m.addEventListener("click", () => {
+      const vi = views.findIndex((v) => +v.dataset.dock === k);
+      if (vi >= 0) { show(vi); restart(); } else { mods.forEach((x) => x.classList.toggle("on", x === m)); }
+    }));
+    // Notificaciones que cambian
+    let ti = 0;
+    const paintToast = () => {
+      if (!toast || !msgs.length) return;
+      toast.classList.remove("in");
+      setTimeout(() => {
+        const [b, s] = msgs[ti % msgs.length]; ti++;
+        toast.querySelector("b").textContent = b; toast.querySelector("small").textContent = s;
+        toast.classList.add("in");
+      }, still ? 0 : 380);
+    };
+    paintToast();
+    if (!still) setInterval(() => { if (!document.hidden) paintToast(); }, 4200);
+    // Inclinación suave con el cursor
+    const vis = sec.querySelector(".ph2-visual");
+    if (vis && !still && matchMedia("(hover: hover)").matches) {
+      vis.addEventListener("pointermove", (e) => { const r = vis.getBoundingClientRect(); vis.style.setProperty("--rx", `${((e.clientY - r.top) / r.height - .5) * -6}deg`); vis.style.setProperty("--ry", `${((e.clientX - r.left) / r.width - .5) * 8}deg`); });
+      vis.addEventListener("pointerleave", () => { vis.style.setProperty("--rx", "0deg"); vis.style.setProperty("--ry", "0deg"); });
+    }
+    show(0); restart();
+  });
+
+  /* ---------- Páginas de sistema: Ideal para (lista + detalle) ---------- */
+  document.querySelectorAll("[data-id2]").forEach((box) => {
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const tabs = [...box.querySelectorAll(".id2-tab")];
+    const panes = [...box.querySelectorAll(".id2-pane")];
+    let cur = 0;
+    const show = (i) => {
+      cur = i;
+      tabs.forEach((t, k) => { t.classList.toggle("on", k === i); const b = t.querySelector(".id2-bar i"); b.style.animation = "none"; void b.offsetWidth; b.style.animation = ""; });
+      panes.forEach((p, k) => p.classList.toggle("on", k === i));
+    };
+    tabs.forEach((t, k) => {
+      t.addEventListener("click", () => show(k));
+      t.addEventListener("pointerenter", () => { if (k !== cur) show(k); });
+      t.querySelector(".id2-bar i").addEventListener("animationend", () => { if (!still && !box.classList.contains("hold")) show((cur + 1) % tabs.length); });
+    });
+    const list = box.querySelector(".id2-tabs");
+    list.addEventListener("pointerenter", () => box.classList.add("hold"));
+    list.addEventListener("pointerleave", () => box.classList.remove("hold"));
+    if (still) box.classList.add("hold");
+    show(0);
+  });
+
   /* ---------- Bandas CTA: red de datos animada ---------- */
   document.querySelectorAll(".cta-band").forEach((band) => {
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
