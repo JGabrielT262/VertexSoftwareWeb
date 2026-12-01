@@ -7,6 +7,8 @@
 
   /* ---------- Datos de la empresa (editar aquí) ---------- */
   const SITE = {
+    company: "Vertex Global",
+    ruc: "15607600586",
     email: "jgabrieltovarc@gmail.com",
     phone: "+51 948 873 148",
     phoneRaw: "+51948873148",
@@ -39,24 +41,54 @@
   const pad = (n) => String(n).padStart(2, "0");
   const ARROW = '<svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M1 11L11 1M11 1H3M11 1V9" stroke="currentColor" stroke-width="1.5"/></svg>';
 
-  /* ---------- Analítica de visitas (no en admin) ---------- */
-  if (current !== "admin") {
+  /* ---------- Analítica propia: visitante, sesión, tiempo en página y scroll ---------- */
+  if (current !== "admin" && /^https?:$/.test(location.protocol) && !navigator.webdriver && !/claude\.ai|claudeusercontent/.test(location.hostname)) {
     try {
-      const key = "vx-vis:" + location.pathname;
-      if (!sessionStorage.getItem(key)) {
-        sessionStorage.setItem(key, "1");
-        fetch("/api/visit", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            path: location.pathname + location.search,
-            page: current,
-            title: document.title || "",
-            referrer: document.referrer || "",
-          }),
-          keepalive: true,
-        }).catch(() => {});
-      }
+      const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } return v; };
+      const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2, 12));
+      let vid = store("vx-vid"); if (!vid) vid = store("vx-vid", uid());
+      const t0 = Date.now();
+      let sid = store("vx-sid");
+      if (!sid || t0 - (+store("vx-sid-t") || 0) > 30 * 60 * 1000) sid = store("vx-sid", uid());
+      store("vx-sid-t", String(t0));
+      const qs = new URLSearchParams(location.search);
+      let id = 0, active = 0, since = document.visibilityState === "visible" ? t0 : 0, maxScroll = 0;
+      const seconds = () => Math.round((active + (since ? Date.now() - since : 0)) / 1000);
+      const onScroll = () => {
+        const h = document.documentElement.scrollHeight || 1;
+        maxScroll = Math.max(maxScroll, Math.min(100, Math.round(((scrollY + innerHeight) / h) * 100)));
+      };
+      addEventListener("scroll", onScroll, { passive: true });
+      const ping = (beacon) => {
+        if (!id) return;
+        store("vx-sid-t", String(Date.now()));
+        const body = JSON.stringify({ id, vid, dur: seconds(), scroll: maxScroll });
+        if (beacon && navigator.sendBeacon) navigator.sendBeacon("/api/visit/ping", new Blob([body], { type: "application/json" }));
+        else fetch("/api/visit/ping", { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: true }).catch(() => {});
+      };
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "hidden") { if (since) { active += Date.now() - since; since = 0; } ping(true); }
+        else since = Date.now();
+      });
+      addEventListener("pagehide", () => ping(true));
+      setInterval(() => { if (document.visibilityState === "visible") ping(false); }, 20000);
+      addEventListener("load", onScroll);
+      fetch("/api/visit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          vid, sid,
+          path: location.pathname + location.search,
+          page: current,
+          title: document.title || "",
+          referrer: document.referrer || "",
+          utm_source: qs.get("utm_source") || "", utm_medium: qs.get("utm_medium") || "", utm_campaign: qs.get("utm_campaign") || "",
+          lang: navigator.language || "",
+          tz: (Intl.DateTimeFormat().resolvedOptions() || {}).timeZone || "",
+          screen: `${screen.width}x${screen.height}`,
+        }),
+        keepalive: true,
+      }).then((r) => r.json()).then((d) => { if (d && d.id) id = d.id; }).catch(() => {});
     } catch {}
   }
 
@@ -77,12 +109,11 @@
     <a class="skip" href="#main">Saltar al contenido</a>
     <header class="header">
       <div class="wrap">
-        <a href="index.html" class="brand" aria-label="Vertex Software — inicio">
-          <img src="assets/img/logo-vertex-claro.png" alt="Vertex Software" width="900" height="207">
+        <a href="index.html" class="brand" aria-label="Vertex Global — inicio">
+          <img src="assets/img/logo-vertex-global-blanco.png" alt="Vertex Global" width="900" height="200">
         </a>
         <nav class="nav" aria-label="Principal">${links}</nav>
         <div class="header-cta">
-          <a href="admin.html" class="btn-login" target="_blank" rel="noopener noreferrer">Iniciar sesión</a>
           <a href="contacto.html" class="btn cta-sm">Solicitar demo <span class="arr">${ARROW}</span></a>
         </div>
         <button class="burger" aria-label="Abrir menú" aria-expanded="false"><span></span><span></span></button>
@@ -90,7 +121,7 @@
     </header>
     ${mega}
     <div class="mobile-menu" aria-hidden="true">
-      <nav aria-label="Móvil">${mlinks}<a href="admin.html" target="_blank" rel="noopener noreferrer">Iniciar sesión<span>→</span></a><a href="contacto.html">Solicitar demo<span>→</span></a></nav>
+      <nav aria-label="Móvil">${mlinks}<a href="contacto.html">Solicitar demo<span>→</span></a></nav>
       <div class="mono muted">${SITE.email}<br>${SITE.phone}</div>
     </div>`;
   };
@@ -101,7 +132,7 @@
       <div class="wrap">
         <div class="cols">
           <div>
-            <a href="index.html" class="brand brand--lg"><img src="assets/img/logo-vertex-claro.png" alt="Vertex Software" width="900" height="207" loading="lazy"></a>
+            <a href="index.html" class="brand brand--lg"><img src="assets/img/logo-vertex-global-blanco.png" alt="Vertex Global" width="900" height="200" loading="lazy"></a>
             <p class="muted" style="max-width:34ch;margin:22px 0 0">Donde la tecnología alcanza su máximo potencial. Rentamos sistemas listos para operar tu negocio: sin inversión inicial, siempre actualizados.</p>
             <form class="news" onsubmit="event.preventDefault();this.querySelector('button').textContent='¡Listo! ✓';this.reset();">
               <input type="email" required placeholder="Tu correo para el boletín" aria-label="Correo electrónico">
@@ -128,8 +159,8 @@
         </div>
         <div class="wordmark reveal" data-wordmark aria-hidden="true"></div>
         <div class="bottom mono">
-          <span>© <span data-year></span> Vertex Software. Todos los derechos reservados.</span>
-          <span><a href="#">Privacidad</a> · <a href="#">Términos</a></span>
+          <span>© <span data-year></span> Vertex Global · RUC ${SITE.ruc}. Todos los derechos reservados.</span>
+          <span class="ft-legal"><a href="privacidad.html">Privacidad</a> · <a href="terminos.html">Términos</a> · <a href="admin.html" class="ft-admin" rel="nofollow"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg>Iniciar sesión</a></span>
           <a href="#top" data-top>Volver arriba ↑</a>
         </div>
       </div>
@@ -474,6 +505,14 @@
   document.querySelectorAll("[data-wa]").forEach((el) => { if (el.tagName === "A") el.href = "https://wa.me/" + SITE.phoneRaw.replace(/\D/g, ""); });
   document.querySelectorAll("[data-city]").forEach((el) => (el.textContent = SITE.city));
   document.querySelectorAll("[data-hours]").forEach((el) => (el.textContent = SITE.hours));
+  document.querySelectorAll("[data-office]").forEach((el) => {
+    const now = new Date(new Date().toLocaleString("en-US", { timeZone: "America/Lima" }));
+    const d = now.getDay(), h = now.getHours() + now.getMinutes() / 60;
+    const open = d >= 1 && d <= 5 && h >= 9 && h < 18;
+    el.classList.toggle("off", !open);
+    el.querySelector("[data-office-title]").textContent = open ? "Atendiendo ahora" : "Fuera de horario";
+    el.querySelector("[data-office-sub]").textContent = open ? SITE.hours : "Te respondemos a primera hora";
+  });
 
   /* ---------- Selector de pestañas + menú Sistemas ---------- */
   const nav = document.querySelector(".nav");
@@ -493,6 +532,7 @@
   if (nav && pill) {
     const navLinks = [...nav.querySelectorAll("a")].filter((a) => a.parentElement === nav);
     const active = navLinks[Math.max(0, curIdx)] || navLinks[0];
+    if (curIdx < 0) nav.classList.add("no-active");
     moveTo = (a, instant) => {
       if (!a) return;
       pill.classList.toggle("instant", !!instant);
@@ -960,6 +1000,454 @@
     });
   }
 
+  /* ---------- Bento: estados animados ---------- */
+  (() => {
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const list = document.querySelector(".sys-list");
+    if (list) {
+      const rows = [...list.children];
+      let k = 0, hold = false;
+      const set = (i) => { k = i; rows.forEach((r, j) => r.classList.toggle("on", j === i)); };
+      set(0);
+      if (!still) setInterval(() => { if (!hold) set((k + 1) % rows.length); }, 2600);
+      rows.forEach((r, i) => r.addEventListener("pointerenter", () => { hold = true; set(i); }));
+      list.addEventListener("pointerleave", () => { hold = false; });
+    }
+    const rent = document.querySelector(".rentc");
+    if (rent) {
+      const ms = [...rent.querySelectorAll(".rc-months span")];
+      const dot = rent.querySelector(".rc-dot");
+      let m = 0;
+      const paint = () => {
+        dot.style.left = `${((m + 0.5) / ms.length) * 100}%`;
+        ms.forEach((s, j) => { s.classList.toggle("paid", j <= m); s.classList.toggle("now", j === m); });
+      };
+      paint();
+      if (!still) setInterval(() => {
+        if (!rent.closest(".in")) return;
+        if (m === ms.length - 1) { dot.classList.add("jump"); m = 0; paint(); void dot.offsetWidth; dot.classList.remove("jump"); }
+        else { m++; paint(); }
+      }, 750);
+    }
+    const dep = document.querySelector(".deploy");
+    if (dep) {
+      const steps = [...dep.querySelectorAll(".dp-steps li")];
+      const bar = dep.querySelector(".dp-track i");
+      const txt = dep.querySelector(".dp-txt");
+      const labels = ["Preparando demo", "Configurando sistema", "Activando", "En operación"];
+      const seq = [0, 1, 2, 3, 3, 3, 3];
+      let t = still ? seq.length - 1 : 0;
+      const paint = () => {
+        const s = seq[t];
+        steps.forEach((li, j) => { li.classList.toggle("done", j < s); li.classList.toggle("act", j === s); });
+        bar.style.setProperty("--f", Math.min(s, 2) / 2);
+        txt.textContent = labels[s];
+        dep.classList.toggle("live", s === 3);
+      };
+      paint();
+      if (!still) setInterval(() => { if (!dep.closest(".in")) return; t = (t + 1) % seq.length; paint(); }, 1400);
+    }
+  })();
+
+  /* ---------- Páginas legales: índice activo + progreso de lectura ---------- */
+  document.querySelectorAll("[data-legal]").forEach((box) => {
+    const links = [...box.querySelectorAll("[data-toc]")];
+    const secs = links.map((a) => document.getElementById(a.dataset.toc)).filter(Boolean);
+    const bar = box.querySelector(".lg-prog i"), doc = box.querySelector(".lg-doc");
+    let last = null, ticking = false;
+    const upd = () => {
+      ticking = false;
+      let cur = secs[0];
+      for (const s of secs) if (s.getBoundingClientRect().top < innerHeight * 0.32) cur = s;
+      if (cur !== last) {
+        last = cur;
+        links.forEach((a) => a.classList.toggle("on", a.dataset.toc === cur.id));
+        const on = links.find((a) => a.dataset.toc === cur.id);
+        const nav = on && on.closest(".lg-toc");
+        if (nav && nav.scrollHeight > nav.clientHeight) nav.scrollTo({ top: on.offsetTop - nav.clientHeight / 2, behavior: "smooth" });
+      }
+      const r = doc.getBoundingClientRect();
+      const p = Math.min(1, Math.max(0, (innerHeight * 0.4 - r.top) / Math.max(1, r.height - innerHeight * 0.5)));
+      bar.style.width = (p * 100).toFixed(1) + "%";
+    };
+    addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(upd); } }, { passive: true });
+    upd();
+  });
+
+  /* ---------- Soluciones: mapa 3D del Perú por regiones (canvas) ---------- */
+  document.querySelectorAll("[data-peru]").forEach((sec) => {
+    const DEP = JSON.parse(sec.querySelector("#peru-data").textContent);
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const SYS = {
+      agro: ["Agro Vertex", "agro-vertex", "#1593c9"], almacen: ["Vertex Almacén", "vertex-almacen", "#23408e"],
+      documentos: ["Vertex Documentos", "vertex-documentos", "#1565e6"], pos: ["Vex Market POS", "vex-market-pos", "#7a2ee8"],
+    };
+    const OUT = [[-80.34,-3.39],[-80.3,-3.95],[-79.95,-4.4],[-79.45,-4.5],[-79.05,-4.95],[-78.68,-4.55],[-78.35,-3.45],[-77.85,-3.0],[-76.65,-2.6],[-75.55,-1.55],[-75.2,-0.95],[-75.25,-0.05],[-74.75,-0.45],[-74.3,-0.95],[-73.6,-1.3],[-73.1,-2.0],[-72.6,-2.45],[-71.75,-2.15],[-70.9,-2.3],[-70.3,-2.6],[-70.05,-3.8],[-69.95,-4.22],[-70.7,-4.6],[-71.8,-5.0],[-72.8,-5.9],[-73.15,-6.6],[-73.8,-7.6],[-73.6,-8.6],[-72.9,-9.3],[-72.2,-9.95],[-71.3,-9.98],[-70.55,-9.45],[-70.6,-10.9],[-69.57,-10.95],[-68.68,-12.5],[-68.85,-12.95],[-68.95,-14.0],[-69.35,-14.8],[-69.15,-15.3],[-69.0,-16.0],[-68.85,-16.3],[-69.6,-17.25],[-69.5,-17.5],[-69.95,-18.1],[-70.37,-18.35],[-71.35,-17.65],[-72.02,-17.03],[-72.7,-16.62],[-73.5,-16.2],[-74.25,-15.85],[-75.1,-15.4],[-75.9,-14.6],[-76.3,-13.85],[-76.4,-13.1],[-77.2,-12.05],[-77.65,-11.1],[-78.2,-10.1],[-78.6,-9.1],[-79.05,-8.1],[-79.55,-7.3],[-79.9,-6.8],[-80.4,-6.3],[-80.85,-5.85],[-81.2,-5.8],[-81.15,-5.1],[-81.33,-4.67],[-81.27,-4.4],[-81.05,-4.1],[-80.65,-3.75],[-80.45,-3.57]];
+    const K = 50, COS = Math.cos((9.5 * Math.PI) / 180), LON0 = -81.6, LAT0 = 0.3;
+    const P = ([lon, lat]) => [(lon - LON0) * K * COS, (LAT0 - lat) * K];
+    const MW = P([-68.4, 0])[0], MH = P([0, -18.7])[1], MCX = MW / 2, MCY = MH / 2;
+    const poly = OUT.map(P);
+    const inside = (x, y) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j]; if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c; } return c; };
+
+    // Puntos del mapa asignados a la región más cercana (Voronoi por semillas)
+    const seeds = []; DEP.forEach((d, i) => d.seeds.forEach((s) => seeds.push([...P(s), i])));
+    const GAP = 11.5, pts = [];
+    for (let y = GAP / 2; y < MH; y += GAP) for (let x = GAP / 2; x < MW; x += GAP) {
+      if (!inside(x, y)) continue;
+      let best = 0, bd = Infinity;
+      for (const [sx, sy, di] of seeds) { const q = (sx - x) ** 2 + (sy - y) ** 2; if (q < bd) { bd = q; best = di; } }
+      pts.push([x, y, best]);
+    }
+    DEP.forEach((d, i) => {
+      if (pts.some((p) => p[2] === i)) return;
+      const [cx, cy] = P(d.cap); let bi = 0, bd = Infinity;
+      pts.forEach((p, k) => { const q = (p[0] - cx) ** 2 + (p[1] - cy) ** 2; if (q < bd) { bd = q; bi = k; } });
+      pts[bi][2] = i;
+    });
+    const N = pts.length, PX = new Float32Array(N), PY = new Float32Array(N), PD = new Uint8Array(N), SX = new Float32Array(N), SY = new Float32Array(N);
+    pts.forEach((p, i) => { PX[i] = p[0] - MCX; PY[i] = p[1] - MCY; PD[i] = p[2]; });
+    const byDep = DEP.map((_, i) => { const a = []; for (let k = 0; k < N; k++) if (PD[k] === i) a.push(k); return a; });
+
+    // Colores
+    const rgb = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+    const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+    const css = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+    const W3 = [255, 255, 255], B3 = [10, 20, 50];
+    const COL = DEP.map((d, i) => {
+      const c = rgb(d.c);
+      return { base: css(mix(c, W3, i % 2 ? 0.5 : 0.64)), hot: css(c), top: css(mix(c, W3, 0.28)), side: css(mix(c, B3, 0.18)), raw: c };
+    });
+
+    // Lienzo
+    const canvas = sec.querySelector(".pz-canvas"), ctx = canvas.getContext("2d"), map = sec.querySelector(".pz-map");
+    const tip = sec.querySelector(".pz-tip");
+    let cw = 0, ch = 0, dpr = 1, S = 1, OX = 0, OY = 0;
+    const BASE_RZ = -0.1, BASE_T = 0.98;
+    let rz = BASE_RZ, tl = BASE_T, trz = BASE_RZ, ttl = BASE_T;
+    const fit = () => {
+      // Límites considerando toda la inclinación posible con el cursor
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+      for (const rot of [BASE_RZ - 0.12, BASE_RZ, BASE_RZ + 0.12]) for (const tt of [BASE_T - 0.08, BASE_T + 0.08]) {
+        const c = Math.cos(rot), s = Math.sin(rot), ct = Math.cos(tt);
+        for (const [x, y] of poly) { const a = x - MCX, b = y - MCY, xr = a * c - b * s, yr = (a * s + b * c) * ct; x0 = Math.min(x0, xr); x1 = Math.max(x1, xr); y0 = Math.min(y0, yr); y1 = Math.max(y1, yr); }
+      }
+      const padT = 78, padB = 46, padX = 34;
+      S = Math.min((cw - padX * 2) / (x1 - x0), (ch - padT - padB) / (y1 - y0));
+      OX = cw / 2 - ((x0 + x1) / 2) * S; OY = padT + (ch - padT - padB) / 2 - ((y0 + y1) / 2) * S;
+    };
+    const resize = () => {
+      const r = canvas.getBoundingClientRect(); dpr = Math.min(2, devicePixelRatio || 1); cw = r.width; ch = r.height;
+      canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); fit();
+    };
+    let cR, sR, cT, sT;
+    const proj = (x, y, z) => { const xr = x * cR - y * sR, yr = x * sR + y * cR; return [OX + xr * S, OY + (yr * cT - z * sT) * S, yr]; };
+
+    // Estado
+    let sel = 0, hov = -1, auto = !still, lastAct = 0;
+    const H = new Float32Array(DEP.length);
+    const HMAX = 30, R = 3.7;
+    const capOf = (i) => { const [x, y] = P(DEP[i].cap); return [x - MCX, y - MCY]; };
+    const HQ = (() => { const [x, y] = P([-79.43, -7.22]); return [x - MCX, y - MCY]; })();
+    const roundRect = (x, y, w, h, r) => { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+    const label = (i, txt, dark) => {
+      const [x, y] = i === -2 ? HQ : capOf(i);
+      const h = i >= 0 ? H[i] * HMAX : 0;
+      const [bx, by] = proj(x, y, h), lift = i === -2 ? 26 : 30 + H[Math.max(0, i)] * 16;
+      ctx.strokeStyle = dark ? "rgba(15,29,58,.6)" : css(COL[i].raw, .85); ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx, by - lift); ctx.stroke();
+      ctx.fillStyle = dark ? "#0f1d3a" : COL[i].hot; ctx.beginPath(); ctx.arc(bx, by, 3.5, 0, 7); ctx.fill();
+      ctx.font = `600 ${dark ? 11.5 : 13}px "Inter Tight", system-ui, sans-serif`;
+      const w = ctx.measureText(txt).width + 22, hh = dark ? 22 : 26, lx = Math.min(Math.max(6, bx - w / 2), cw - w - 6), ly = Math.max(6, by - lift - hh);
+      ctx.shadowColor = "rgba(15,29,58,.25)"; ctx.shadowBlur = 12; ctx.shadowOffsetY = 4;
+      ctx.fillStyle = dark ? "#0f1d3a" : COL[i].hot; roundRect(lx, ly, w, hh, hh / 2); ctx.fill();
+      ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+      ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(txt, lx + w / 2, ly + hh / 2 + 0.5);
+    };
+
+    const draw = (t) => {
+      cR = Math.cos(rz); sR = Math.sin(rz); cT = Math.cos(tl); sT = Math.sin(tl);
+      ctx.clearRect(0, 0, cw, ch);
+      // Sombra
+      const [gx, gy] = proj(0, 0, -30);
+      const rad = Math.min(cw, ch) * 0.42;
+      const sh = ctx.createRadialGradient(gx, gy, 10, gx, gy, rad);
+      sh.addColorStop(0, "rgba(30,60,140,.16)"); sh.addColorStop(1, "rgba(30,60,140,0)");
+      ctx.fillStyle = sh; ctx.beginPath(); ctx.arc(gx, gy, rad, 0, 6.283); ctx.fill();
+      // Losa con grosor
+      const path = (z) => { ctx.beginPath(); poly.forEach(([x, y], k) => { const [X, Y] = proj(x - MCX, y - MCY, z); k ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); }); ctx.closePath(); };
+      const g = ctx.createLinearGradient(0, OY - 200, 0, OY + 300); g.addColorStop(0, "#9cc0ff"); g.addColorStop(1, "#2f5fd6");
+      for (let z = -16; z < 0; z += 4) { path(z); ctx.fillStyle = g; ctx.fill(); }
+      path(0); const tg = ctx.createLinearGradient(0, OY - 250, cw, OY + 250); tg.addColorStop(0, "#ffffff"); tg.addColorStop(1, "#e3ecff");
+      ctx.fillStyle = tg; ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = "rgba(47,107,255,.55)"; ctx.stroke();
+      // Altura animada por región
+      for (let i = 0; i < DEP.length; i++) { const tgt = i === sel ? 1 : i === hov ? 0.7 : 0; H[i] += (tgt - H[i]) * 0.14; if (Math.abs(tgt - H[i]) < 0.002) H[i] = tgt; }
+      // Puntos planos (agrupados por región = pocas llamadas de dibujo)
+      const rx = R * S, ry = R * S * cT;
+      for (let i = 0; i < DEP.length; i++) {
+        const list = byDep[i], raised = H[i] > 0.04;
+        ctx.fillStyle = raised ? COL[i].side : COL[i].base; ctx.beginPath();
+        for (const k of list) { const [X, Y] = proj(PX[k], PY[k], 0); SX[k] = X; SY[k] = Y; ctx.moveTo(X + rx, Y); ctx.ellipse(X, Y, rx, ry, 0, 0, 6.283); }
+        ctx.fill();
+      }
+      // Columnas 3D de la región activa (de atrás hacia adelante)
+      const up = [];
+      for (let i = 0; i < DEP.length; i++) if (H[i] > 0.04) for (const k of byDep[i]) up.push(k);
+      if (up.length) {
+        const yr = (k) => PX[k] * sR + PY[k] * cR;
+        up.sort((a, b) => yr(a) - yr(b));
+        for (const k of up) {
+          const d = PD[k], wave = still ? 1 : 0.82 + 0.18 * Math.sin(t / 520 + PX[k] * 0.06 + PY[k] * 0.04);
+          const h = H[d] * HMAX * wave * S * sT, X = SX[k], Y = SY[k];
+          ctx.fillStyle = COL[d].side; ctx.fillRect(X - rx, Y - h, rx * 2, h);
+          ctx.beginPath(); ctx.ellipse(X, Y, rx, ry, 0, 0, 6.283); ctx.fill();
+          ctx.fillStyle = COL[d].top; ctx.beginPath(); ctx.ellipse(X, Y - h, rx, ry, 0, 0, 6.283); ctx.fill();
+        }
+      }
+      // Etiquetas
+      label(-2, "Vertex Global · Chepén", true);
+      if (hov >= 0 && hov !== sel) label(hov, DEP[hov].name);
+      label(sel, DEP[sel].name);
+    };
+
+    let visible = true, raf = 0;
+    const loop = (t) => {
+      raf = requestAnimationFrame(loop);
+      const r = canvas.getBoundingClientRect(); visible = r.bottom > 0 && r.top < innerHeight;
+      if (!visible) return;
+      rz += (trz - rz) * 0.08; tl += (ttl - tl) * 0.08;
+      if (auto && t - lastAct > 4500) { lastAct = t; select((sel + 1) % DEP.length, false); }
+      draw(t);
+    };
+
+    // Panel y tarjeta flotante
+    const panel = sec.querySelector(".pz-panel"), selEl = sec.querySelector(".pz-select select");
+    const FEAT = {
+      agro: ["Costos por lote", "Planillas de campo", "Cosecha"],
+      almacen: ["Kardex", "Lotes y vencimientos", "Guías de salida"],
+      pos: ["Boletas y facturas SUNAT", "Varias cajas", "Stock al vender"],
+      documentos: ["Nube segura", "Permisos", "Búsqueda rápida"],
+    };
+    const sysBadge = (s) => { const [n, slug, c] = SYS[s]; return `<span class="ps-sys" style="--p:${c}"><img src="assets/img/eco/${slug}.png" alt="" width="26" height="26"><em>${n}</em></span>`; };
+    let shown = -1, pending = -1, fadeT = 0;
+    const secsBox = panel.querySelector(".pz-secs");
+    // Ajusta la densidad de la lista para que siempre quepa sin scroll
+    const fitList = () => {
+      const over = () => secsBox.scrollHeight > secsBox.clientHeight + 1;
+      secsBox.classList.remove("dense", "denser", "cols");
+      for (const c of ["dense", "cols", "denser"]) { if (!over()) break; secsBox.classList.add(c); }
+      if (secsBox.classList.contains("cols") && !secsBox.classList.contains("denser")) { secsBox.classList.remove("dense"); if (over()) secsBox.classList.add("dense"); }
+    };
+    const paint = (i) => {
+      const d = DEP[i];
+      sec.style.setProperty("--zc", d.c);
+      panel.querySelector(".pz-name").textContent = d.name;
+      panel.querySelector(".pz-meta").innerHTML = `<span>Capital: ${d.capital}</span><b>${d.macro}</b>`;
+      panel.querySelector(".pz-acts").innerHTML = d.act.map((a, k) => `<span style="--k:${k}">${a}</span>`).join("");
+      secsBox.innerHTML = d.sec.map(([n, det, s], k) => `<a class="pz-row" href="${SYS[s][1]}.html" style="--k:${k};--p:${SYS[s][2]}"><img src="assets/img/eco/${SYS[s][1]}.png" alt="" width="40" height="40"><span class="pr-txt"><b>${n}</b><small>${det}</small><em>${FEAT[s].join(" · ")}</em></span><span class="pr-sys">${SYS[s][0]}<i>→</i></span></a>`).join("");
+      const count = {}; d.sec.forEach(([, , s]) => (count[s] = (count[s] || 0) + 1));
+      panel.querySelector(".pz-sum").innerHTML = `<div class="pz-sys">${Object.entries(count).sort((x, y) => y[1] - x[1]).map(([s, c]) => `<a href="${SYS[s][1]}.html" style="--p:${SYS[s][2]}" title="${SYS[s][0]}"><img src="assets/img/eco/${SYS[s][1]}.png" alt="${SYS[s][0]}" width="30" height="30"><b>${c}</b></a>`).join("")}</div><a class="pz-cta" href="contacto.html">Solicitar demo en ${d.name} <span>→</span></a>`;
+      selEl.value = d.id;
+      fitList();
+    };
+    const renderPanel = (i) => {
+      if (i === shown || i === pending) return;
+      if (shown < 0 || still) { shown = i; paint(i); return; }
+      pending = i;
+      panel.classList.remove("pz-in"); panel.classList.add("pz-out");
+      clearTimeout(fadeT);
+      fadeT = setTimeout(() => {
+        shown = pending; pending = -1;
+        paint(shown);
+        panel.classList.remove("pz-out"); void panel.offsetWidth; panel.classList.add("pz-in");
+      }, 170);
+    };
+    addEventListener("resize", () => { clearTimeout(fitList.t); fitList.t = setTimeout(fitList, 120); });
+    const select = (i, user = true) => { if (user) { auto = false; } sel = i; renderPanel(i); };
+    const showTip = (i, mx, my) => {
+      if (i < 0) { tip.hidden = true; return; }
+      const d = DEP[i];
+      if (tip.dataset.i !== String(i)) {
+        tip.dataset.i = i; tip.style.setProperty("--zc", d.c);
+        tip.innerHTML = `<div class="pt-h"><i></i><b>${d.name}</b><small>${d.capital}</small></div><ul>${d.sec.slice(0, 5).map(([n, , s]) => `<li><img src="assets/img/eco/${SYS[s][1]}.png" alt="" width="20" height="20"><span>${n}</span></li>`).join("")}</ul>`;
+      }
+      tip.hidden = false;
+      const r = map.getBoundingClientRect(), tw = tip.offsetWidth, th = tip.offsetHeight;
+      let x = mx + 18, y = my + 18;
+      if (x + tw > r.width - 8) x = mx - tw - 18;
+      if (y + th > r.height - 8) y = my - th - 18;
+      tip.style.transform = `translate(${Math.max(8, x)}px, ${Math.max(8, y)}px)`;
+    };
+    const pick = (mx, my) => {
+      let best = -1, bd = 15 * 15;
+      for (let k = 0; k < N; k++) { const q = (SX[k] - mx) ** 2 + (SY[k] - my) ** 2; if (q < bd) { bd = q; best = k; } }
+      return best < 0 ? -1 : PD[best];
+    };
+    canvas.addEventListener("pointermove", (e) => {
+      const r = canvas.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+      if (!still) { trz = BASE_RZ + (mx / r.width - 0.5) * 0.22; ttl = BASE_T + (my / r.height - 0.5) * 0.14; }
+      const i = pick(mx, my);
+      canvas.style.cursor = i >= 0 ? "pointer" : "default";
+      if (i >= 0 && i !== sel) { auto = false; sel = i; hov = -1; renderPanel(i); }
+      if (i >= 0) showTip(i, mx, my); else tip.hidden = true;
+    });
+    canvas.addEventListener("pointerleave", () => { trz = BASE_RZ; ttl = BASE_T; tip.hidden = true; });
+    canvas.addEventListener("click", (e) => { const r = canvas.getBoundingClientRect(); const i = pick(e.clientX - r.left, e.clientY - r.top); if (i >= 0) select(i); });
+    sec.querySelectorAll("[data-step]").forEach((b) => b.addEventListener("click", () => select((sel + +b.dataset.step + DEP.length) % DEP.length)));
+    selEl.addEventListener("change", () => select(DEP.findIndex((d) => d.id === selEl.value)));
+
+    addEventListener("resize", resize);
+    if (window.ResizeObserver) new ResizeObserver(resize).observe(canvas);
+    resize();
+    select(DEP.findIndex((d) => d.id === "la-libertad"), false);
+    auto = !still;
+    if (document.fonts) document.fonts.ready.then(() => draw(performance.now()));
+    raf = requestAnimationFrame(loop);
+  });
+
+  /* ---------- Inicio: explorador de sectores ---------- */
+  document.querySelectorAll("[data-sx]").forEach((box) => {
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const tabs = [...box.querySelectorAll(".sx-tab")];
+    const scenes = [...box.querySelectorAll(".sx-scene")];
+    const cards = [...box.querySelectorAll(".sx-card")];
+    let cur = 0, hold = false;
+    const show = (i) => {
+      cur = i;
+      box.style.setProperty("--sxc", tabs[i].style.getPropertyValue("--p"));
+      tabs.forEach((t, k) => { t.classList.toggle("on", k === i); t.setAttribute("aria-selected", k === i ? "true" : "false"); const bar = t.querySelector(".sx-bar i"); bar.style.animation = "none"; void bar.offsetWidth; bar.style.animation = ""; });
+      scenes.forEach((sc, k) => sc.classList.toggle("on", k === i));
+      cards.forEach((c, k) => c.classList.toggle("on", k === i));
+    };
+    tabs.forEach((t, k) => {
+      t.addEventListener("click", () => { hold = true; box.classList.add("hold"); show(k); });
+      t.addEventListener("pointerenter", () => { if (k !== cur) show(k); hold = true; box.classList.add("hold"); });
+      t.querySelector(".sx-bar i").addEventListener("animationend", () => { if (!hold && !still) show((cur + 1) % tabs.length); });
+    });
+    box.querySelector(".sx-tabs").addEventListener("pointerleave", () => { hold = false; box.classList.remove("hold"); show(cur); });
+    if (still) box.classList.add("hold");
+    show(0);
+  });
+
+  /* ---------- Sistemas: presentación con línea de tiempo (15 s por sistema) ---------- */
+  document.querySelectorAll("[data-show]").forEach((sec) => {
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const slides = [...sec.querySelectorAll(".ss-slide")];
+    const steps = [...sec.querySelectorAll(".ss-step")];
+    const line = sec.querySelector(".ss-line i");
+    let cur = 0;
+    const go = (i) => {
+      cur = (i + slides.length) % slides.length;
+      sec.style.setProperty("--ssc", steps[cur].style.getPropertyValue("--p"));
+      slides.forEach((s, k) => { const on = k === cur; s.classList.toggle("on", on); s.classList.toggle("past", k < cur); s.setAttribute("aria-hidden", on ? "false" : "true"); });
+      steps.forEach((s, k) => {
+        s.classList.toggle("on", k === cur); s.classList.toggle("done", k < cur);
+        const bar = s.querySelector(".ss-prog i"); bar.style.animation = "none"; void bar.offsetWidth; bar.style.animation = "";
+      });
+      if (line) line.style.transform = `scaleX(${steps.length > 1 ? cur / (steps.length - 1) : 1})`;
+    };
+    steps.forEach((s, k) => {
+      s.addEventListener("click", () => go(k));
+      s.querySelector(".ss-prog i").addEventListener("animationend", () => { if (k === cur) go(cur + 1); });
+    });
+    sec.addEventListener("keydown", (e) => { if (e.key === "ArrowRight") go(cur + 1); if (e.key === "ArrowLeft") go(cur - 1); });
+    document.addEventListener("visibilitychange", () => sec.classList.toggle("hidden-tab", document.hidden));
+    if (still) sec.classList.add("paused");
+    go(0);
+  });
+
+  /* ---------- Bandas CTA: red de datos animada ---------- */
+  document.querySelectorAll(".cta-band").forEach((band) => {
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const cv = document.createElement("canvas");
+    cv.className = "cta-net"; cv.setAttribute("aria-hidden", "true");
+    band.prepend(cv);
+    const scan = document.createElement("span");
+    scan.className = "cta-scan"; scan.setAttribute("aria-hidden", "true");
+    band.prepend(scan);
+    const ctx = cv.getContext("2d");
+    let W = 0, H = 0, dpr = 1, nodes = [], packets = [], mouse = null, last = 0;
+    const size = () => {
+      const r = band.getBoundingClientRect();
+      dpr = Math.min(devicePixelRatio || 1, 2);
+      W = r.width; H = r.height;
+      cv.width = W * dpr; cv.height = H * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const n = Math.round(Math.min(110, Math.max(28, (W * H) / 9000)));
+      nodes = Array.from({ length: n }, () => ({
+        x: Math.random() * W, y: Math.random() * H,
+        vx: (Math.random() - .5) * .35, vy: (Math.random() - .5) * .35,
+        r: Math.random() < .18 ? 2.6 : 1.5,
+      }));
+      packets = [];
+    };
+    const LINK = 150;
+    const frame = (t) => {
+      requestAnimationFrame(frame);
+      const rect = band.getBoundingClientRect();
+      if (rect.bottom < 0 || rect.top > innerHeight) return;
+      const dt = Math.min(48, t - (last || t)); last = t;
+      ctx.clearRect(0, 0, W, H);
+      for (const p of nodes) {
+        if (!still) { p.x += p.vx * dt * .06; p.y += p.vy * dt * .06; }
+        if (p.x < -20) p.x = W + 20; if (p.x > W + 20) p.x = -20;
+        if (p.y < -20) p.y = H + 20; if (p.y > H + 20) p.y = -20;
+        if (mouse) {
+          const dx = mouse.x - p.x, dy = mouse.y - p.y, d = Math.hypot(dx, dy);
+          if (d < 180 && d > 1) { p.x += (dx / d) * .25; p.y += (dy / d) * .25; }
+        }
+      }
+      ctx.lineWidth = 1;
+      const links = [];
+      for (let i = 0; i < nodes.length; i++) {
+        const a = nodes[i];
+        for (let j = i + 1; j < nodes.length; j++) {
+          const b = nodes[j], d = Math.hypot(a.x - b.x, a.y - b.y);
+          if (d < LINK) {
+            const k = 1 - d / LINK;
+            ctx.strokeStyle = `rgba(255,255,255,${(k * .32).toFixed(3)})`;
+            ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+            if (k > .35) links.push([a, b]);
+          }
+        }
+        if (mouse) {
+          const d = Math.hypot(a.x - mouse.x, a.y - mouse.y);
+          if (d < 200) {
+            ctx.strokeStyle = `rgba(186,230,253,${((1 - d / 200) * .7).toFixed(3)})`;
+            ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(mouse.x, mouse.y); ctx.stroke();
+          }
+        }
+      }
+      if (!still && links.length && packets.length < 26 && Math.random() < .2) {
+        const [a, b] = links[(Math.random() * links.length) | 0];
+        packets.push({ a, b, t: 0, s: .008 + Math.random() * .012 });
+      }
+      for (let i = packets.length - 1; i >= 0; i--) {
+        const k = packets[i]; k.t += k.s * dt * .06;
+        if (k.t >= 1) { packets.splice(i, 1); continue; }
+        const x = k.a.x + (k.b.x - k.a.x) * k.t, y = k.a.y + (k.b.y - k.a.y) * k.t;
+        const g = ctx.createRadialGradient(x, y, 0, x, y, 9);
+        g.addColorStop(0, "rgba(255,255,255,.95)"); g.addColorStop(.35, "rgba(125,211,252,.6)"); g.addColorStop(1, "rgba(125,211,252,0)");
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 9, 0, Math.PI * 2); ctx.fill();
+      }
+      for (const p of nodes) {
+        ctx.fillStyle = p.r > 2 ? "rgba(255,255,255,.95)" : "rgba(255,255,255,.6)";
+        ctx.fillRect(p.x - p.r, p.y - p.r, p.r * 2, p.r * 2);
+        if (p.r > 2) { ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.strokeRect(p.x - 5, p.y - 5, 10, 10); }
+      }
+      if (mouse) {
+        const g = ctx.createRadialGradient(mouse.x, mouse.y, 0, mouse.x, mouse.y, 160);
+        g.addColorStop(0, "rgba(186,230,253,.22)"); g.addColorStop(1, "rgba(186,230,253,0)");
+        ctx.fillStyle = g; ctx.fillRect(mouse.x - 160, mouse.y - 160, 320, 320);
+      }
+    };
+    band.addEventListener("pointermove", (e) => { const r = band.getBoundingClientRect(); mouse = { x: e.clientX - r.left, y: e.clientY - r.top }; }, { passive: true });
+    band.addEventListener("pointerleave", () => { mouse = null; });
+    addEventListener("resize", size);
+    size();
+    requestAnimationFrame(frame);
+  });
+
   /* ---------- Malla decorativa para bandas CTA ---------- */
   document.querySelectorAll("svg.bg-mesh").forEach((svg) => {
     const w = 1400, h = 600, g = 100;
@@ -1037,23 +1525,95 @@
     upd();
   }
 
-  /* ---------- Cómo funciona: tabs por sistema ---------- */
-  document.querySelectorAll("[data-how-board]").forEach((board) => {
-    const tabs = [...board.querySelectorAll("[data-how-tab]")];
-    const panels = [...board.querySelectorAll("[data-how-panel]")];
-    const show = (id) => {
-      tabs.forEach((t) => {
-        const on = t.dataset.howTab === id;
-        t.classList.toggle("on", on);
-        t.setAttribute("aria-selected", on ? "true" : "false");
-      });
-      panels.forEach((p) => {
-        const on = p.dataset.howPanel === id;
-        p.classList.toggle("on", on);
-        p.hidden = !on;
-      });
+  /* ---------- Cómo funciona: flujo animado por sistema ---------- */
+  document.querySelectorAll("[data-flow]").forEach((sec) => {
+    const data = JSON.parse(sec.querySelector("#flow-data").textContent);
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const tabs = [...sec.querySelectorAll(".ft-tab")];
+    const ind = sec.querySelector(".ft-ind");
+    const list = sec.querySelector(".fl-steps");
+    const rail = list.querySelector(".fl-rail i");
+    const stage = sec.querySelector(".fl-stage");
+    const q = (c) => stage.querySelector(c);
+    const dotsBox = q(".fl-dots");
+    const rowsBox = stage.querySelector(".fm-rows");
+    const barsBox = stage.querySelector(".fc-bars");
+    let sys = null, cur = 0, steps = [], dots = [], hold = false;
+
+    const moveInd = () => {
+      const t = tabs.find((x) => x.classList.contains("on"));
+      if (!t || !ind) return;
+      ind.style.width = `${t.offsetWidth}px`;
+      ind.style.transform = `translateX(${t.offsetLeft}px)`;
+      const bar = ind.parentElement;
+      if (bar.scrollWidth > bar.clientWidth) bar.scrollTo({ left: t.offsetLeft - 6, behavior: "smooth" });
     };
-    tabs.forEach((t) => t.addEventListener("click", () => show(t.dataset.howTab)));
+    const paintStep = (i) => {
+      cur = i;
+      const st = data[sys].steps[i];
+      steps.forEach((el, j) => { el.classList.toggle("on", j === i); el.classList.toggle("done", j < i); });
+      dots.forEach((d, j) => {
+        d.classList.toggle("done", j < i); d.classList.remove("on");
+        if (j === i) { void d.offsetWidth; d.classList.add("on"); }
+      });
+      const el = steps[i];
+      if (el && rail) rail.style.height = `${Math.max(0, el.offsetTop + el.offsetHeight / 2 - rail.parentElement.offsetTop)}px`;
+      if (el && list.scrollWidth > list.clientWidth) list.scrollTo({ left: el.offsetLeft - 10, behavior: "smooth" });
+      q(".fl-big").innerHTML = st.ic;
+      q(".fl-title").textContent = st.t;
+      q(".fl-desc").textContent = st.d;
+      const warn = /bajo|alerta|falta|restric|cerrad|mínimo|pendiente|subiendo/i;
+      const esc = (t) => String(t).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+      rowsBox.innerHTML = (st.rows || []).map((r, k) => `<div class="fm-row" style="--k:${k}"><i>${st.ic}</i><span><b>${esc(r[0])}</b><em>${esc(r[1])}</em></span><strong>${esc(r[2])}</strong><u class="${warn.test(r[3]) ? "warn" : ""}">${esc(r[3])}</u></div>`).join("");
+      const ch = st.chart || { t: "", l: [], v: [] };
+      const max = Math.max(...ch.v, 1);
+      const fmt = (v) => (v >= 1000 ? v.toLocaleString("es-PE") : String(v));
+      q(".fc-t").textContent = ch.t;
+      barsBox.style.setProperty("--n", ch.v.length);
+      barsBox.innerHTML = ch.v.map((v, k) => `<div class="fc-col" style="--h:${Math.max(6, (v / max) * 100)}%;--k:${k}"><em>${fmt(v)}</em><span></span><small>${esc(ch.l[k] || "")}</small></div>`).join("");
+      stage.classList.remove("swap"); void stage.offsetWidth; stage.classList.add("swap");
+    };
+    const paintSys = (k) => {
+      sys = k;
+      const d = data[k];
+      sec.style.setProperty("--p", d.color);
+      tabs.forEach((t) => { const on = t.dataset.sys === k; t.classList.toggle("on", on); t.setAttribute("aria-selected", on ? "true" : "false"); });
+      moveInd();
+      list.querySelectorAll(".fl-step").forEach((n) => n.remove());
+      steps = d.steps.map((st, i) => {
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "fl-step"; b.setAttribute("role", "listitem");
+        b.style.setProperty("--i", i);
+        b.innerHTML = `<span class="fs-ic">${st.ic}</span><b>${st.t}</b><span class="fs-check" aria-hidden="true"></span>`;
+        b.addEventListener("click", () => paintStep(i));
+        b.addEventListener("mouseenter", () => { hold = true; sec.classList.add("hold"); paintStep(i); });
+        list.appendChild(b);
+        return b;
+      });
+      dotsBox.innerHTML = "";
+      dots = d.steps.map((st, i) => {
+        const x = document.createElement("button");
+        x.type = "button"; x.setAttribute("aria-label", st.t); x.innerHTML = "<i></i>";
+        x.addEventListener("click", () => paintStep(i));
+        x.addEventListener("animationend", () => { if (!still && !hold) paintStep((cur + 1) % steps.length); });
+        dotsBox.appendChild(x);
+        return x;
+      });
+      q(".fl-sys-ic").src = d.icon;
+      q(".fl-sys-name").textContent = d.name;
+      q(".fl-go").href = d.href;
+      list.classList.remove("enter"); void list.offsetWidth; list.classList.add("enter");
+      paintStep(0);
+    };
+    list.addEventListener("mouseleave", () => {
+      hold = false; sec.classList.remove("hold");
+      const d = dots[cur]; if (d) { d.classList.remove("on"); void d.offsetWidth; d.classList.add("on"); }
+    });
+    tabs.forEach((t) => t.addEventListener("click", () => paintSys(t.dataset.sys)));
+    window.addEventListener("resize", () => { moveInd(); paintStep(cur); });
+    if (still) { hold = true; sec.classList.add("hold"); }
+    paintSys(tabs[0].dataset.sys);
+    if (document.fonts) document.fonts.ready.then(() => { moveInd(); paintStep(cur); });
   });
 
   /* ---------- Formulario de contacto ---------- */
@@ -1081,15 +1641,44 @@
     form.querySelectorAll('input[name="necesidad"]').forEach((r) => r.addEventListener("change", syncNeed));
     syncNeed();
 
+    // Renta de sistemas / Desarrollo y servicios
+    const modeBtns = [...form.querySelectorAll("[data-mode]")];
+    const modeInd = form.querySelector(".ct-mode-ind");
+    const modeInput = form.querySelector('input[name="tipo"]');
+    const submitLbl = form.querySelector("[data-submit-label]");
+    const moveMode = () => { const b = modeBtns.find((x) => x.classList.contains("on")); if (b && modeInd) { modeInd.style.width = b.offsetWidth + "px"; modeInd.style.transform = `translateX(${b.offsetLeft}px)`; } };
+    const setMode = (m) => {
+      modeBtns.forEach((b) => { const on = b.dataset.mode === m; b.classList.toggle("on", on); b.setAttribute("aria-selected", on ? "true" : "false"); });
+      form.querySelectorAll("[data-mode-panel]").forEach((p) => { p.hidden = p.dataset.modePanel !== m; });
+      if (modeInput) modeInput.value = m;
+      if (submitLbl) submitLbl.textContent = m === "desarrollo" ? "Solicitar cotización" : "Solicitar demo";
+      if (range) range.disabled = m === "desarrollo" || form.querySelector('input[name="necesidad"]:checked')?.value === "soporte";
+      moveMode();
+    };
+    modeBtns.forEach((b) => b.addEventListener("click", () => setMode(b.dataset.mode)));
+    addEventListener("resize", moveMode);
+    if (document.fonts) document.fonts.ready.then(moveMode);
+    if (/desarrollo|servicio|proyecto/.test(location.hash)) setMode("desarrollo"); else setMode("renta");
+
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       if (!form.checkValidity()) { form.reportValidity(); return; }
       const fd = new FormData(form);
       const sistemas = fd.getAll("sistema");
+      const dev = fd.get("tipo") === "desarrollo";
+      if (dev && !fd.getAll("servicio").length) {
+        const g = form.querySelector(".ct-group--svc");
+        if (g) { g.classList.remove("need"); void g.offsetWidth; g.classList.add("need"); }
+        return;
+      }
       const payload = {
-        sistemas,
-        necesidad: fd.get("necesidad") || "",
-        usuarios: fd.get("usuarios") || "",
+        tipo: dev ? "desarrollo" : "renta",
+        sistemas: dev ? [] : sistemas,
+        servicios: dev ? fd.getAll("servicio") : [],
+        presupuesto: dev ? fd.get("presupuesto") || "" : "",
+        plazo: dev ? fd.get("plazo") || "" : "",
+        necesidad: dev ? "proyecto" : fd.get("necesidad") || "",
+        usuarios: dev ? "" : fd.get("usuarios") || "",
         nombre: (fd.get("nombre") || "").toString().trim(),
         empresa: (fd.get("empresa") || "").toString().trim(),
         ruc: (fd.get("ruc") || "").toString().trim(),
@@ -1120,6 +1709,7 @@
       form.classList.remove("sent");
       range && range.dispatchEvent(new Event("input"));
       syncNeed();
+      setMode("renta");
     });
   }
 
@@ -1131,35 +1721,55 @@
     u(); setInterval(u, 1000);
   }
 
-  /* ---------- Universo de módulos (Agro / Almacén / etc.) ---------- */
+  /* ---------- Universo de módulos (Funciones de cada sistema) ---------- */
   document.querySelectorAll("[data-agro-uni]").forEach((box) => {
     const nodes = [...box.querySelectorAll(".au-node")];
+    const links = [...box.querySelectorAll(".au-links g")];
     const title = box.querySelector(".au-title");
-    const desc = box.querySelector(".au-desc");
+    const big = box.querySelector(".au-big");
     const points = box.querySelector(".au-points");
-    const use = box.querySelector(".au-use");
-    const tags = box.querySelector(".au-tags");
+    const dotsBox = box.querySelector(".au-dots");
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const split = (v) => (v || "").split("|").map((t) => t.trim()).filter(Boolean);
-    const paint = (n) => {
-      nodes.forEach((x) => x.classList.toggle("on", x === n));
+    const dots = nodes.map((n, i) => {
+      const d = document.createElement("button");
+      d.type = "button";
+      d.setAttribute("aria-label", n.dataset.title || "");
+      d.innerHTML = "<i></i>";
+      d.addEventListener("click", () => paint(i));
+      dotsBox && dotsBox.appendChild(d);
+      return d;
+    });
+    let cur = -1;
+    const paint = (i) => {
+      cur = i;
+      const n = nodes[i];
+      nodes.forEach((x, j) => x.classList.toggle("on", j === i));
+      links.forEach((g, j) => g.classList.toggle("on", j === i));
+      dots.forEach((d, j) => {
+        d.classList.toggle("done", j < i);
+        d.classList.remove("on");
+        if (j === i) { void d.offsetWidth; d.classList.add("on"); }
+      });
       box.classList.add("has-on");
       if (title) title.textContent = n.dataset.title || "";
-      if (desc) desc.textContent = n.dataset.desc || "";
-      if (points) points.innerHTML = split(n.dataset.points).map((t) => `<li>${t}</li>`).join("");
-      if (use) {
-        const t = n.dataset.use || "";
-        use.hidden = !t;
-        use.innerHTML = t ? `<strong>Para quién</strong>${t}` : "";
-      }
-      if (tags) tags.innerHTML = split(n.dataset.tags).map((t) => `<li>${t}</li>`).join("");
+      if (big) big.innerHTML = (n.querySelector(".au-ic") || {}).innerHTML || "";
+      if (points) points.innerHTML = split(n.dataset.points).map((t, k) => `<li style="--i:${k}">${t}</li>`).join("");
     };
-    nodes.forEach((n) => {
-      const go = () => paint(n);
-      n.addEventListener("mouseenter", go);
-      n.addEventListener("focus", go);
-      n.addEventListener("click", go);
+    nodes.forEach((n, i) => {
+      n.addEventListener("mouseenter", () => { box.classList.add("hold"); if (cur !== i) paint(i); });
+      n.addEventListener("focus", () => paint(i));
+      n.addEventListener("click", () => paint(i));
     });
-    const first = nodes.find((n) => n.classList.contains("on")) || nodes[0];
-    if (first) paint(first);
+    box.querySelector(".au-field").addEventListener("mouseleave", () => {
+      box.classList.remove("hold");
+      const d = dots[cur]; if (d) { d.classList.remove("on"); void d.offsetWidth; d.classList.add("on"); }
+    });
+    dots.forEach((d) => d.addEventListener("animationend", () => {
+      if (!still && !box.classList.contains("hold")) paint((cur + 1) % nodes.length);
+    }));
+    if (still) box.classList.add("hold");
+    const first = nodes.findIndex((n) => n.classList.contains("on"));
+    paint(first < 0 ? 0 : first);
   });
 })();

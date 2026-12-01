@@ -21,15 +21,27 @@ La BD puede ser compartida. Este proyecto **solo** crea/usa:
 
 No hace DROP ni modifica otras tablas.
 
-## Deploy (recomendado: Railway)
+## Producción: GitHub → Vercel → www.vertexglobal.site
 
-Este stack es **Flask + PostgreSQL**. Encaja mejor en **Railway** (donde ya está la BD) que en Vercel (pensado para front estático / serverless).
+El sitio estático lo sirve la CDN de Vercel y la API (login, solicitudes, analítica)
+corre como función Python en `api/index.py` (ver `vercel.json`).
 
-1. Sube este repo a GitHub.
-2. En Railway: New Project → Deploy from GitHub → selecciona este repo.
-3. Variables de entorno: `DATABASE_URL`, `SECRET_KEY`, `ADMIN_USER`, `ADMIN_PASS`, `SESSION_COOKIE_SECURE=true`.
-4. Genera dominio público.
+1. Sube el repo a GitHub y en Vercel: **Add New → Project → Import** (Framework Preset: **Other**, sin build).
+2. En **Settings → Environment Variables** agrega:
+   - `DATABASE_URL` — la URL **pública** de PostgreSQL (en Railway: *Connect → Public Network*; la interna `*.railway.internal` no funciona desde Vercel).
+   - `ADMIN_USER` y `ADMIN_PASS` — tu acceso al panel.
+   - `SECRET_KEY` — una clave larga y aleatoria (firma la cookie de sesión del panel).
+   - `SITE_URL` = `https://www.vertexglobal.site`
+3. **Settings → Domains**: agrega `www.vertexglobal.site` y `vertexglobal.site` (redirigiendo a `www`).
+4. Vuelve a desplegar (Redeploy) después de cambiar variables.
+5. Comprueba `https://www.vertexglobal.site/api/health` → debe responder `"db": true, "admin_configured": true`.
+6. Panel: `https://www.vertexglobal.site/admin.html`
 
-### ¿Y Vercel?
+### Analítica propia
+Cada página registra visitante, sesión, página, fuente (Google, WhatsApp, Facebook…), país y ciudad
+(cabeceras de geolocalización de Vercel), dispositivo, navegador, tiempo real en la página y scroll.
+Los bots se descartan. En local la ubicación aparece como "Desconocido" porque esas cabeceras solo existen en Vercel.
 
-Puedes hospedar solo el HTML estático en Vercel, pero el login, las solicitudes y la analítica **necesitan el backend Flask**. Lo práctico: sitio + API en Railway.
+### Google
+`robots.txt` y `sitemap.xml` ya apuntan a `https://www.vertexglobal.site`. Registra el dominio en
+Google Search Console y envía el sitemap.

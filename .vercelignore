@@ -1,0 +1,10 @@
+.env
+.venv
+venv
+__pycache__
+*.pyc
+MATERIAL
+LOGOTIPO.png
+servidor.py
+Procfile
+.claude
