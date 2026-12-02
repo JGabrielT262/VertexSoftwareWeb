@@ -114,6 +114,18 @@
           <img src="assets/img/logo-vertex-global-blanco.png" alt="Vertex Global Perú" width="180" height="40">
         </a>
         <nav class="nav" aria-label="Principal">${links}</nav>
+        <div class="lang" data-lang data-no-i18n>
+          <button type="button" class="lang-btn" aria-expanded="false" aria-haspopup="listbox" aria-label="Idioma">
+            <svg class="lang-globe" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18"/></svg>
+            <span data-lang-cur>ES</span>
+            <svg class="lang-chev" viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="M2 3.5L5 6.5L8 3.5" stroke="currentColor" stroke-width="1.5"/></svg>
+          </button>
+          <div class="lang-menu" role="listbox" aria-label="Idioma">
+            <button type="button" role="option" data-set-lang="es" aria-selected="true">Español</button>
+            <button type="button" role="option" data-set-lang="en" aria-selected="false">English</button>
+            <button type="button" role="option" data-set-lang="pt" aria-selected="false">Português</button>
+          </div>
+        </div>
         <div class="header-cta">
           <a href="contacto.html" class="btn cta-sm">Solicitar demo <span class="arr">${ARROW}</span></a>
         </div>
