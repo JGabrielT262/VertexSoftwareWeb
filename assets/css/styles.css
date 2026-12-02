@@ -3522,16 +3522,17 @@ a.ct-ch:hover { transform: translateY(-3px); box-shadow: var(--glass-shadow-hove
 .lg-key svg { width: 19px; height: 19px; }
 .lg-key b { font-size: 13.5px; font-weight: 600; line-height: 1.25; }
 .lg-body { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: clamp(18px, 2.4vw, 32px); align-items: start; }
-.lg-toc { position: sticky; top: 88px; padding: 10px 12px; border-radius: 20px; background: var(--glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: var(--glass-shadow); max-height: calc(100vh - 104px); overflow: hidden; }
-.lg-prog { height: 3px; margin: 0 2px 8px; border-radius: 4px; background: rgba(29,92,240,.12); overflow: hidden; }
+.lg-toc { position: sticky; top: 92px; padding: 14px; border-radius: 22px; background: var(--glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: var(--glass-shadow); max-height: calc(100dvh - 108px); overflow: auto; scrollbar-width: none; -ms-overflow-style: none; }
+.lg-toc::-webkit-scrollbar { width: 0; height: 0; }
+.lg-prog { height: 4px; margin: 2px 4px 10px; border-radius: 4px; background: rgba(29,92,240,.12); overflow: hidden; }
 .lg-prog i { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, #4f8bff, #22b8ff); transition: width .15s linear; }
-.lg-toc nav { display: grid; gap: 0; counter-reset: toc; }
-.lg-toc nav a { position: relative; padding: 5px 8px 5px 12px; border-radius: 8px; font-size: 12.5px; color: var(--ink-2); line-height: 1.25; transition: background .25s, color .25s; }
-.lg-toc nav a::before { content: ""; position: absolute; left: 3px; top: 50%; width: 3px; height: 0; margin-top: 0; border-radius: 3px; background: var(--accent); transition: height .3s var(--ease), margin-top .3s var(--ease); }
+.lg-toc nav { display: grid; gap: 2px; counter-reset: toc; }
+.lg-toc nav a { position: relative; padding: 7px 10px 7px 14px; border-radius: 10px; font-size: 13.5px; color: var(--ink-2); line-height: 1.3; transition: background .25s, color .25s; }
+.lg-toc nav a::before { content: ""; position: absolute; left: 4px; top: 50%; width: 3px; height: 0; margin-top: 0; border-radius: 3px; background: var(--accent); transition: height .3s var(--ease), margin-top .3s var(--ease); }
 .lg-toc nav a:hover { background: rgba(255,255,255,.6); color: var(--ink); }
 .lg-toc nav a.on { background: #fff; color: var(--accent); font-weight: 600; box-shadow: 0 8px 18px -14px rgba(29,92,240,.6); }
-.lg-toc nav a.on::before { height: 12px; margin-top: -6px; }
-.lg-other { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; padding: 9px 12px; border-radius: 12px; font-size: 12.5px; font-weight: 600; color: #fff; background: linear-gradient(150deg, #0f1d3a, #1e3a8a); }
+.lg-toc nav a.on::before { height: 16px; margin-top: -8px; }
+.lg-other { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; padding: 12px 14px; border-radius: 14px; font-size: 13.5px; font-weight: 600; color: #fff; background: linear-gradient(150deg, #0f1d3a, #1e3a8a); }
 .lg-other span { transition: transform .3s var(--ease); } .lg-other:hover span { transform: translateX(4px); }
 .lg-doc { padding: clamp(22px, 3.4vw, 48px); border-radius: 28px; background: linear-gradient(160deg, rgba(255,255,255,.88), rgba(255,255,255,.66)); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: var(--glass-shadow); }
 .lg-sec { padding-bottom: 28px; margin-bottom: 28px; border-bottom: 1px solid rgba(15,29,58,.07); scroll-margin-top: 100px; }
