@@ -4861,34 +4861,31 @@ body::before { opacity: 1; filter: saturate(1.15); }
     position: sticky;
     bottom: 10px;
     z-index: 6;
-    display: flex !important;
+    display: grid !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
     align-items: center;
-    justify-content: flex-start;
-    gap: 8px;
+    justify-items: center;
+    gap: 4px;
     width: 100% !important;
     max-width: 100% !important;
     min-width: 0 !important;
     box-sizing: border-box;
-    padding: 8px !important;
+    padding: 8px 6px !important;
     margin: 8px 0 0 !important;
-    overflow-x: auto !important;
-    overflow-y: hidden;
-    overscroll-behavior-x: contain;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-    touch-action: pan-x;
+    overflow: hidden !important;
     border-radius: 18px !important;
   }
   .ss-timeline::-webkit-scrollbar { display: none; }
   .ss-line { display: none !important; }
   .ss-step {
-    flex: 0 0 auto !important;
-    width: 52px !important;
-    min-width: 52px !important;
-    max-width: 52px !important;
-    padding: 6px !important;
+    flex: none !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    padding: 6px 2px !important;
     gap: 0 !important;
     box-sizing: border-box;
+    justify-items: center;
   }
   .ss-dot {
     width: 40px !important;
