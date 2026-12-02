@@ -2918,17 +2918,6 @@ html.vx-intro body::after { background: #eef3fb; }
   .au-field { min-height: 480px; }
   .au-side { min-height: 0; }
 }
-@media (max-width: 700px) {
-  .au-field { min-height: 0; display: grid; gap: 10px; padding: 18px 14px 16px; }
-  .au-terrain, .au-orbit, .au-links { display: none; }
-  .au-core, .au-node {
-    position: relative; left: auto; top: auto; transform: none;
-    animation: none; max-width: none; width: 100%;
-  }
-  .au-core { margin: 0 auto 6px; width: fit-content; }
-  .au-node:hover, .au-node.on { transform: none; }
-  .au-lab small { -webkit-line-clamp: 3; }
-}
 /* Admin panel + login */
 .admin-main .sec--tight { padding-bottom: clamp(48px, 6vw, 80px); }
 .admin-login { max-width: 420px; margin: 0 auto; }
@@ -2994,7 +2983,9 @@ html.vx-intro body::after { background: #eef3fb; }
    ========================================================================== */
 .au-node { padding: 7px 18px 7px 7px; gap: 10px; max-width: 230px; }
 .au-lab b { font-size: 14px; line-height: 1.2; white-space: nowrap; }
-.au-node { width: max-content; }
+@media (min-width: 721px) {
+  .au-node { width: max-content; }
+}
 .au-ic { width: 38px; height: 38px; transition: background .45s, color .45s, box-shadow .45s; }
 .au-node.on .au-ic { background: var(--p); color: #fff; box-shadow: 0 8px 18px -8px var(--p); }
 .au-node.on { box-shadow: 0 20px 40px -16px color-mix(in srgb, var(--p) 60%, transparent), 0 0 0 2px var(--p); }
@@ -3052,10 +3043,6 @@ html.vx-intro body::after { background: #eef3fb; }
 .au-dots button.on i { animation: dotFill 4.8s linear forwards; }
 .agro-uni.hold .au-dots button.on i { animation: none; transform: scaleX(1); }
 @keyframes dotFill { to { transform: scaleX(1); } }
-@media (max-width: 700px) {
-  .au-node { max-width: none; }
-  .au-side { min-height: 360px; }
-}
 
 /* ==========================================================================
    CÓMO FUNCIONA — flujo animado por sistema
@@ -4867,65 +4854,55 @@ body::before { opacity: 1; filter: saturate(1.15); }
     justify-content: center;
   }
 
-  /* Selector: chips en scroll CONTENIDO (no ensancha la página) */
+  /* Contenido primero; selector compacto abajo (sticky) */
+  .ss-stage { order: 1 !important; }
   .ss-timeline {
+    order: 2 !important;
+    position: sticky;
+    bottom: 10px;
+    z-index: 6;
     display: flex !important;
-    align-items: stretch;
-    gap: 6px;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
     width: 100% !important;
     max-width: 100% !important;
     min-width: 0 !important;
     box-sizing: border-box;
     padding: 8px !important;
-    margin: 0 !important;
+    margin: 8px 0 0 !important;
     overflow-x: auto !important;
     overflow-y: hidden;
     overscroll-behavior-x: contain;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
     touch-action: pan-x;
+    border-radius: 18px !important;
   }
   .ss-timeline::-webkit-scrollbar { display: none; }
   .ss-line { display: none !important; }
   .ss-step {
     flex: 0 0 auto !important;
-    width: 76px !important;
-    min-width: 76px !important;
-    max-width: 76px !important;
-    padding: 8px 4px 10px !important;
-    gap: 6px !important;
+    width: 52px !important;
+    min-width: 52px !important;
+    max-width: 52px !important;
+    padding: 6px !important;
+    gap: 0 !important;
     box-sizing: border-box;
   }
   .ss-dot {
-    width: 44px !important;
-    height: 44px !important;
-    border-radius: 14px !important;
+    width: 40px !important;
+    height: 40px !important;
+    border-radius: 12px !important;
   }
   .ss-dot img {
-    width: 30px !important;
-    height: 30px !important;
+    width: 28px !important;
+    height: 28px !important;
     object-fit: contain !important;
   }
   .ss-step.on .ss-dot { transform: none !important; }
-  .ss-st {
-    width: 100%;
-    min-width: 0;
-  }
-  .ss-st small { display: none !important; }
-  .ss-st b {
-    font-size: 10.5px !important;
-    line-height: 1.2 !important;
-    max-width: 100% !important;
-    overflow: hidden;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    word-break: break-word;
-  }
-  .ss-prog {
-    width: 100% !important;
-    height: 3px !important;
-  }
+  .ss-st,
+  .ss-prog { display: none !important; }
 
   /* —— Soluciones (proyectos): pestañas en scroll horizontal —— */
   .svx-tabs {
@@ -4962,4 +4939,110 @@ body::before { opacity: 1; filter: saturate(1.15); }
   .svx-sys a { padding: 10px 12px 10px 10px; }
   .svx-big { width: 52px !important; height: 52px !important; border-radius: 16px !important; }
   .svx-head h3 { font-size: clamp(22px, 6.5vw, 28px) !important; }
+
+  /* —— Página de sistema: detalle primero, módulos compactos —— */
+  .agro-uni {
+    display: flex !important;
+    flex-direction: column;
+    gap: 10px !important;
+    min-width: 0;
+  }
+  .au-side {
+    order: 1 !important;
+    min-height: 0 !important;
+    padding: 16px !important;
+    border-radius: 22px !important;
+    grid-template-rows: auto auto auto !important;
+  }
+  .au-field {
+    order: 2 !important;
+    position: relative !important;
+    min-height: 0 !important;
+    height: auto !important;
+    display: flex !important;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 8px;
+    padding: 10px !important;
+    border-radius: 18px !important;
+    overflow-x: auto !important;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    touch-action: pan-x;
+  }
+  .au-field::-webkit-scrollbar { display: none; }
+  .au-terrain,
+  .au-orbit,
+  .au-links,
+  .au-core { display: none !important; }
+  .au-node {
+    position: static !important;
+    left: auto !important;
+    top: auto !important;
+    transform: none !important;
+    animation: none !important;
+    flex: 0 0 auto !important;
+    width: auto !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    box-sizing: border-box;
+    padding: 8px 12px 8px 8px !important;
+    border-radius: 999px !important;
+    gap: 8px !important;
+  }
+  .au-node:hover,
+  .au-node.on { transform: none !important; }
+  .au-ic {
+    width: 32px !important;
+    height: 32px !important;
+  }
+  .au-ic svg {
+    width: 16px !important;
+    height: 16px !important;
+  }
+  .au-lab b {
+    font-size: 12.5px !important;
+    white-space: nowrap !important;
+    line-height: 1.2 !important;
+  }
+  .au-lab small { display: none !important; }
+  .au-head {
+    gap: 12px !important;
+    padding-bottom: 14px !important;
+  }
+  .au-big {
+    width: 48px !important;
+    height: 48px !important;
+    border-radius: 14px !important;
+  }
+  .au-big svg {
+    width: 24px !important;
+    height: 24px !important;
+  }
+  .au-title {
+    font-size: clamp(20px, 6vw, 26px) !important;
+  }
+  .au-points {
+    margin: 14px 0 0 !important;
+    gap: 8px !important;
+  }
+  .au-points li {
+    padding: 11px 12px 11px 42px !important;
+    font-size: 13.5px !important;
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .au-points li::before {
+    left: 12px !important;
+    width: 18px !important;
+    height: 18px !important;
+    margin-top: -9px !important;
+  }
+  .au-dots { margin-top: 16px !important; }
 }
