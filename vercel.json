@@ -14,6 +14,7 @@
     }
   ],
   "rewrites": [
+    { "source": "/favicon.ico", "destination": "/assets/img/favicon.png" },
     { "source": "/api/(.*)", "destination": "/api/index" }
   ],
   "headers": [
