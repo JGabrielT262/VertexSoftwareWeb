@@ -3905,7 +3905,7 @@ a.ct-ch:hover { transform: translateY(-3px); box-shadow: var(--glass-shadow-hove
 .ss-prog { position: relative; width: 70%; height: 4px; margin-top: 2px; border-radius: 4px; overflow: hidden; background: color-mix(in srgb, var(--p) 14%, transparent); }
 .ss-prog i { position: absolute; inset: 0; border-radius: inherit; background: var(--p); transform-origin: left; transform: scaleX(0); }
 .ss-step.done .ss-prog i { transform: scaleX(1); }
-.ss-step.on .ss-prog i { animation: sxFill 15s linear forwards; }
+.ss-step.on .ss-prog i { animation: sxFill 10s linear forwards; }
 .ss-sec.paused .ss-step.on .ss-prog i, .ss-sec.hidden-tab .ss-step.on .ss-prog i { animation-play-state: paused; }
 @media (max-width: 1100px) {
   .ss-sec { min-height: 0; }

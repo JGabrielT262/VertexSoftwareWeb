@@ -1344,7 +1344,7 @@
     show(0);
   });
 
-  /* ---------- Sistemas: presentación con línea de tiempo (15 s por sistema) ---------- */
+  /* ---------- Sistemas: presentación con línea de tiempo (10 s por sistema) ---------- */
   document.querySelectorAll("[data-show]").forEach((sec) => {
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const slides = [...sec.querySelectorAll(".ss-slide")];
