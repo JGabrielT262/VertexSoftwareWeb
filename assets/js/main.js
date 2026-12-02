@@ -110,8 +110,7 @@
     <header class="header">
       <div class="wrap">
         <a href="index.html" class="brand" aria-label="Vertex Global Perú — inicio">
-          <img class="brand-mark" src="assets/img/favicon.png?v=20260302i" alt="" width="36" height="36">
-          <span class="brand-name">Vertex Global Perú</span>
+          <img src="assets/img/logo-vertex-global-blanco.png" alt="Vertex Global Perú" width="180" height="40">
         </a>
         <nav class="nav" aria-label="Principal">${links}</nav>
         <div class="header-cta">
