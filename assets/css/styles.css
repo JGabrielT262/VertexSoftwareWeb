@@ -27,8 +27,9 @@
   --gutter: clamp(14px, 2vw, 48px);
   --r: 20px;
   --ease: cubic-bezier(0.2, 0.7, 0.1, 1);
-  /* Escala UI a la pantalla (ancho + alto), sin estrechar el layout */
-  --vx: clamp(0.82, min(100vw / 1520, 100svh / 900), 1);
+  /* Unitless: lengths / lengths. Fallback 1 if calc fails. */
+  --vx: 1;
+  --vx: clamp(0.82, min(100vw / 1520px, 100svh / 900px), 1);
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -151,12 +152,12 @@ input, textarea, select { font: inherit; color: inherit; }
   -webkit-backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--line);
 }
-.header .wrap { display: flex; align-items: center; justify-content: space-between; height: calc(64px * var(--vx)); gap: 20px; min-height: 56px; }
-.brand { display: inline-flex; align-items: center; gap: 12px; font-weight: 600; letter-spacing: -0.02em; font-size: calc(17px * var(--vx)); }
-.brand img { height: calc(36px * var(--vx)); width: auto; transition: transform .5s var(--ease); }
+.header .wrap { display: flex; align-items: center; justify-content: space-between; height: 64px; gap: 20px; }
+.brand { display: inline-flex; align-items: center; gap: 12px; font-weight: 600; letter-spacing: -0.02em; font-size: 17px; }
+.brand img { height: 36px; width: auto; max-height: 40px; object-fit: contain; transition: transform .5s var(--ease); }
 .brand:hover img { transform: scale(1.03); }
-.brand--lg img { height: 64px; }
-@media (max-width: 600px) { .header .brand img { height: 34px; } .brand--lg img { height: 52px; } }
+.brand--lg img { height: 56px; max-height: 56px; }
+@media (max-width: 600px) { .header .brand img { height: 32px; max-height: 32px; } .brand--lg img { height: 48px; max-height: 48px; } }
 
 /* Selector de pestañas: control segmentado claro con indicador deslizante */
 .nav {
