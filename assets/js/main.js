@@ -30,6 +30,7 @@
     { href: "vertex-almacen.html", name: "Vertex Almacén", desc: "Inventarios y existencias en tiempo real", icon: "vertex-almacen", color: "#23408e" },
     { href: "vertex-documentos.html", name: "Vertex Documentos", desc: "Tus archivos seguros y organizados en la nube", icon: "vertex-documentos", color: "#1565e6" },
     { href: "vex-market-pos.html", name: "Vex Market POS", desc: "Punto de venta, caja y reportes de ventas", icon: "vex-market-pos", color: "#7a2ee8" },
+    { href: "vex-restaurant-pos.html", name: "Vex Restaurant POS", desc: "Mesas, comandas a cocina, recetas y caja", icon: "vex-restaurant-pos", color: "#e8730c" },
   ];
 
   // Cada página abre siempre arriba (evita que el navegador la abra a media página)
@@ -1081,6 +1082,7 @@
     const SYS = {
       agro: ["Agro Vertex", "agro-vertex", "#1593c9"], almacen: ["Vertex Almacén", "vertex-almacen", "#23408e"],
       documentos: ["Vertex Documentos", "vertex-documentos", "#1565e6"], pos: ["Vex Market POS", "vex-market-pos", "#7a2ee8"],
+      rest: ["Vex Restaurant POS", "vex-restaurant-pos", "#e8730c"],
     };
     const OUT = [[-80.34,-3.39],[-80.3,-3.95],[-79.95,-4.4],[-79.45,-4.5],[-79.05,-4.95],[-78.68,-4.55],[-78.35,-3.45],[-77.85,-3.0],[-76.65,-2.6],[-75.55,-1.55],[-75.2,-0.95],[-75.25,-0.05],[-74.75,-0.45],[-74.3,-0.95],[-73.6,-1.3],[-73.1,-2.0],[-72.6,-2.45],[-71.75,-2.15],[-70.9,-2.3],[-70.3,-2.6],[-70.05,-3.8],[-69.95,-4.22],[-70.7,-4.6],[-71.8,-5.0],[-72.8,-5.9],[-73.15,-6.6],[-73.8,-7.6],[-73.6,-8.6],[-72.9,-9.3],[-72.2,-9.95],[-71.3,-9.98],[-70.55,-9.45],[-70.6,-10.9],[-69.57,-10.95],[-68.68,-12.5],[-68.85,-12.95],[-68.95,-14.0],[-69.35,-14.8],[-69.15,-15.3],[-69.0,-16.0],[-68.85,-16.3],[-69.6,-17.25],[-69.5,-17.5],[-69.95,-18.1],[-70.37,-18.35],[-71.35,-17.65],[-72.02,-17.03],[-72.7,-16.62],[-73.5,-16.2],[-74.25,-15.85],[-75.1,-15.4],[-75.9,-14.6],[-76.3,-13.85],[-76.4,-13.1],[-77.2,-12.05],[-77.65,-11.1],[-78.2,-10.1],[-78.6,-9.1],[-79.05,-8.1],[-79.55,-7.3],[-79.9,-6.8],[-80.4,-6.3],[-80.85,-5.85],[-81.2,-5.8],[-81.15,-5.1],[-81.33,-4.67],[-81.27,-4.4],[-81.05,-4.1],[-80.65,-3.75],[-80.45,-3.57]];
     const K = 50, COS = Math.cos((9.5 * Math.PI) / 180), LON0 = -81.6, LAT0 = 0.3;
@@ -1227,6 +1229,7 @@
       almacen: ["Kardex", "Lotes y vencimientos", "Guías de salida"],
       pos: ["Boletas y facturas SUNAT", "Varias cajas", "Stock al vender"],
       documentos: ["Nube segura", "Permisos", "Búsqueda rápida"],
+      rest: ["Mapa de mesas", "Comandas a cocina", "Recetas e insumos"],
     };
     const sysBadge = (s) => { const [n, slug, c] = SYS[s]; return `<span class="ps-sys" style="--p:${c}"><img src="assets/img/eco/${slug}.png" alt="" width="26" height="26"><em>${n}</em></span>`; };
     let shown = -1, pending = -1, fadeT = 0;
@@ -1469,6 +1472,20 @@
     if (vis && !still && matchMedia("(hover: hover)").matches) {
       vis.addEventListener("pointermove", (e) => { const r = vis.getBoundingClientRect(); vis.style.setProperty("--rx", `${((e.clientY - r.top) / r.height - .5) * -6}deg`); vis.style.setProperty("--ry", `${((e.clientX - r.left) / r.width - .5) * 8}deg`); });
       vis.addEventListener("pointerleave", () => { vis.style.setProperty("--rx", "0deg"); vis.style.setProperty("--ry", "0deg"); });
+    }
+    // Pantallas reales: clic para ver en grande
+    const scr = sec.querySelector(".ph2-screens");
+    if (scr) {
+      scr.style.cursor = "zoom-in";
+      scr.addEventListener("click", () => {
+        const img = sec.querySelector(".ph2-shot.on img"); if (!img) return;
+        const lb = document.createElement("div"); lb.className = "shot-lb";
+        lb.innerHTML = `<img src="${img.getAttribute("src")}" alt="${img.alt}"><button type="button" aria-label="Cerrar">×</button>`;
+        const close = () => { lb.classList.remove("in"); setTimeout(() => lb.remove(), 300); document.removeEventListener("keydown", esc); restart(); };
+        const esc = (e) => { if (e.key === "Escape") close(); };
+        lb.addEventListener("click", close); document.addEventListener("keydown", esc);
+        clearInterval(timer); document.body.appendChild(lb); requestAnimationFrame(() => lb.classList.add("in"));
+      });
     }
     show(0); restart();
   });

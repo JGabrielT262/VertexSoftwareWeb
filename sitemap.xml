@@ -61,6 +61,16 @@
     </image:image>
   </url>
   <url>
+    <loc>https://www.vertexglobal.site/vex-restaurant-pos.html</loc>
+    <lastmod>2026-03-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://www.vertexglobal.site/assets/img/eco/vex-restaurant-pos.png</image:loc>
+      <image:title>Vex Restaurant POS</image:title>
+    </image:image>
+  </url>
+  <url>
     <loc>https://www.vertexglobal.site/proyectos.html</loc>
     <lastmod>2026-03-02</lastmod>
     <changefreq>monthly</changefreq>
