@@ -3917,9 +3917,6 @@ a.ct-ch:hover { transform: translateY(-3px); box-shadow: var(--glass-shadow-hove
 }
 @media (max-width: 640px) {
   .ss-feats { grid-template-columns: 1fr; }
-  .ss-timeline { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; padding: 6px; }
-  .ss-st small { display: none; } .ss-st b { font-size: 11.5px; }
-  .ss-line { top: 30px; }
   .ss-visual { min-height: 300px; } .ss-icon { display: none; }
   .ss-kpis { grid-template-columns: 1fr 1fr; } .ss-kpi:nth-child(3) { display: none; }
 }
@@ -4299,7 +4296,6 @@ body::before { opacity: 1; filter: saturate(1.15); }
   .svx-sys { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 640px) {
-  .svx-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .svx-grid { grid-template-columns: 1fr; }
   .svx-head { grid-template-columns: 1fr; }
   .svx-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 14px; } .svx-line { display: none; }
@@ -4690,6 +4686,16 @@ body::before { opacity: 1; filter: saturate(1.15); }
 }
 
 @media (max-width: 720px) {
+  /* —— Inicio: hero limpio —— */
+  .hero .hero-title {
+    font-size: clamp(40px, 11vw, 58px);
+    text-shadow: none !important;
+    transform: none !important;
+  }
+  .hero .hero-lead {
+    font-size: 15px;
+    line-height: 1.55;
+  }
   .hero .actions {
     display: grid;
     grid-template-columns: 1fr;
@@ -4699,79 +4705,10 @@ body::before { opacity: 1; filter: saturate(1.15); }
     width: 100%;
     justify-content: center;
   }
-  .hero .hero-title {
-    font-size: clamp(42px, 12vw, 64px);
-  }
-  .hero .hero-lead {
-    font-size: 15px;
-  }
+  /* El mosaico de abajo ya lista los sistemas: ocultar órbita 3D rota */
+  .eco { display: none !important; }
 
-  /* Hero ecosistema: sin órbita 3D, lista compacta */
-  .eco {
-    position: relative;
-    width: 100%;
-    max-width: none;
-    height: auto;
-    aspect-ratio: auto;
-    margin: 6px 0 0;
-    perspective: none;
-  }
-  .eco-stage {
-    position: relative;
-    inset: auto;
-    transform: none !important;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-  }
-  .eco-lines,
-  .eco-orbit,
-  .eco-core {
-    display: none !important;
-  }
-  .eco-node {
-    position: static !important;
-    left: auto !important;
-    top: auto !important;
-    width: auto !important;
-    transform: none !important;
-  }
-  .eco-card {
-    animation: none;
-    flex-direction: row;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-    padding: 10px;
-    border-radius: 14px;
-    background: rgba(255, 255, 255, .88);
-    box-shadow: 0 10px 24px -18px rgba(15, 29, 58, .35);
-  }
-  .eco-card img {
-    width: 34px;
-    height: 34px;
-    flex: none;
-    filter: drop-shadow(0 6px 10px rgba(18, 87, 240, .22));
-  }
-  .eco-card span {
-    min-width: 0;
-    padding: 0;
-    background: none;
-    box-shadow: none;
-    text-align: left;
-    white-space: nowrap;
-  }
-  .eco-card b {
-    display: block;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    font-size: 12px;
-    line-height: 1.15;
-  }
-  .eco-card small { display: none; }
-  .eco-node:hover .eco-card img { transform: none; filter: drop-shadow(0 6px 10px rgba(18, 87, 240, .22)); }
-  .eco-node:hover .eco-card span { transform: none; box-shadow: none; }
-
+  /* —— Inicio: sistemas en filas legibles —— */
   .sys-grid {
     grid-template-columns: 1fr !important;
     gap: 10px;
@@ -4779,34 +4716,37 @@ body::before { opacity: 1; filter: saturate(1.15); }
   .sys-grid .sys-tile,
   .sys-grid .sys-tile:last-child,
   .sys-grid .sys-tile:last-child:nth-child(odd) {
-    grid-column: auto;
-    min-height: 0;
-    aspect-ratio: auto;
-    display: grid;
-    grid-template-columns: 52px minmax(0, 1fr);
+    grid-column: auto !important;
+    min-height: 0 !important;
+    aspect-ratio: auto !important;
+    display: grid !important;
+    grid-template-columns: 56px minmax(0, 1fr);
     grid-template-rows: auto auto;
     column-gap: 14px;
     row-gap: 2px;
     align-items: center;
-    padding: 14px 16px;
+    padding: 14px 16px !important;
     border-radius: 18px;
   }
-  .sys-tile::after { display: none; }
+  .sys-tile::after { display: none !important; }
   .sys-tile .t-plus,
-  .sys-tile .t-index { display: none; }
+  .sys-tile .t-index { display: none !important; }
   .sys-tile .t-icon {
-    position: static;
-    left: auto;
-    top: auto;
+    position: static !important;
+    left: auto !important;
+    top: auto !important;
     grid-row: 1 / 3;
-    width: 52px;
-    height: 52px;
+    width: 56px !important;
+    height: 56px !important;
+    max-width: 56px !important;
+    aspect-ratio: 1 !important;
+    object-fit: contain !important;
     transform: none !important;
     filter: drop-shadow(0 8px 14px color-mix(in srgb, var(--p) 35%, transparent));
   }
   .sys-tile .t-name {
     grid-column: 2;
-    font-size: 16.5px;
+    font-size: 16.5px !important;
     opacity: 1 !important;
   }
   .sys-tile .t-cat {
@@ -4814,17 +4754,92 @@ body::before { opacity: 1; filter: saturate(1.15); }
     margin-top: 0;
     opacity: 1 !important;
   }
-  .sys-tile .t-info {
-    display: none !important;
-  }
+  .sys-tile .t-info { display: none !important; }
   .sys-tile:hover,
-  .sys-tile:focus-visible {
-    transform: none;
-  }
+  .sys-tile:focus-visible { transform: none !important; }
   .sys-tile:hover .t-icon,
   .sys-tile:focus-visible .t-icon {
-    top: auto;
-    width: 52px;
+    top: auto !important;
+    width: 56px !important;
     transform: none !important;
   }
+
+  /* —— Sistemas (servicios): selector usable —— */
+  .ss-hub { display: none !important; }
+  .ss-name { font-size: clamp(32px, 9vw, 44px) !important; }
+  .ss-feats2 { grid-template-columns: 1fr !important; }
+  .ss-timeline {
+    display: flex !important;
+    gap: 8px;
+    padding: 10px !important;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .ss-timeline::-webkit-scrollbar { display: none; }
+  .ss-line { display: none !important; }
+  .ss-step {
+    flex: 0 0 auto;
+    width: 96px;
+    padding: 10px 8px 12px !important;
+    gap: 8px !important;
+  }
+  .ss-dot {
+    width: 52px !important;
+    height: 52px !important;
+    border-radius: 16px !important;
+  }
+  .ss-dot img {
+    width: 36px !important;
+    height: 36px !important;
+    object-fit: contain !important;
+  }
+  .ss-step.on .ss-dot { transform: none !important; }
+  .ss-st small { display: none !important; }
+  .ss-st b {
+    font-size: 12px !important;
+    line-height: 1.25;
+    max-width: 90px;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+  .ss-prog { width: 100% !important; }
+
+  /* —— Soluciones (proyectos): pestañas en scroll horizontal —— */
+  .svx-tabs {
+    display: flex !important;
+    gap: 8px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding: 8px !important;
+    grid-template-columns: none !important;
+  }
+  .svx-tabs::-webkit-scrollbar { display: none; }
+  .svx-tab {
+    flex: 0 0 auto;
+    width: 148px;
+    grid-template-columns: 36px minmax(0, 1fr) !important;
+    justify-items: start !important;
+    text-align: left !important;
+    gap: 8px !important;
+    padding: 10px !important;
+  }
+  .svx-tab.on { transform: none !important; }
+  .svx-ti {
+    width: 36px !important;
+    height: 36px !important;
+  }
+  .svx-tt b {
+    font-size: 12.5px !important;
+    line-height: 1.2;
+  }
+  .svx-tt small { display: none !important; }
+  .svx-bar { left: 10px !important; right: 10px !important; }
+  .svx-sys { grid-template-columns: 1fr !important; }
+  .svx-sys a { padding: 10px 12px 10px 10px; }
+  .svx-big { width: 52px !important; height: 52px !important; border-radius: 16px !important; }
+  .svx-head h3 { font-size: clamp(22px, 6.5vw, 28px) !important; }
 }
