@@ -659,13 +659,25 @@
   /* ---------- Menú móvil ---------- */
   const burger = document.querySelector(".burger");
   const mm = document.querySelector(".mobile-menu");
-  if (burger) {
-    burger.addEventListener("click", () => {
-      const open = document.documentElement.classList.toggle("menu-open");
+  if (burger && mm) {
+    const setMenu = (open) => {
+      document.documentElement.classList.toggle("menu-open", open);
       document.body.classList.toggle("menu-open", open);
-      burger.setAttribute("aria-expanded", open);
+      burger.setAttribute("aria-expanded", open ? "true" : "false");
       burger.setAttribute("aria-label", open ? "Cerrar menú" : "Abrir menú");
-      mm.setAttribute("aria-hidden", !open);
+      mm.setAttribute("aria-hidden", open ? "false" : "true");
+    };
+    burger.addEventListener("click", () => {
+      setMenu(!document.documentElement.classList.contains("menu-open"));
+    });
+    mm.querySelectorAll("a").forEach((a) => {
+      a.addEventListener("click", () => setMenu(false));
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && document.documentElement.classList.contains("menu-open")) {
+        setMenu(false);
+        burger.focus();
+      }
     });
   }
 
@@ -720,8 +732,9 @@
   /* ---------- Placa de circuitos interactiva (fondo del inicio) ---------- */
   const canvas = document.getElementById("mesh");
   if (canvas) {
-    const ctx = canvas.getContext("2d");
+    const ctx = canvas.getContext("2d", { alpha: true, desynchronized: true });
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const mobileMesh = matchMedia("(max-width: 720px)").matches;
     const hero = canvas.parentElement;
     let W, H, DPR, G = 26, traces = [], base, lit, raf = null;
     const mouse = { x: -9999, y: -9999, on: false };
@@ -731,18 +744,18 @@
 
     const build = () => {
       const r = canvas.getBoundingClientRect();
-      DPR = Math.min(1.5, window.devicePixelRatio || 1);
+      DPR = Math.min(mobileMesh ? 1 : 1.5, window.devicePixelRatio || 1);
       W = r.width; H = r.height;
       canvas.width = W * DPR; canvas.height = H * DPR;
       ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-      G = W < 700 ? 22 : 26;
+      G = mobileMesh ? 30 : (W < 700 ? 22 : 26);
       const cols = Math.ceil(W / G) + 1, rows = Math.ceil(H / G) + 1;
       const used = new Uint8Array(cols * rows);
       const free = (c, r) => c >= 0 && r >= 0 && c < cols && r < rows && !used[r * cols + c];
       traces = [];
       const chips = [];
       // chips (circuitos integrados)
-      const nChips = Math.round((cols * rows) / 420);
+      const nChips = Math.round((cols * rows) / (mobileMesh ? 640 : 420));
       for (let k = 0; k < nChips; k++) {
         const cw = 3 + ((Math.random() * 3) | 0), ch = 2 + ((Math.random() * 2) | 0);
         const c0 = 2 + ((Math.random() * (cols - cw - 4)) | 0), r0 = 2 + ((Math.random() * (rows - ch - 4)) | 0);
@@ -755,7 +768,7 @@
         for (let c = c0; c <= c0 + cw; c++) { starts.push([c, r0 - 2, 0, -1]); starts.push([c, r0 + ch + 2, 0, 1]); }
       }
       // pistas tipo PCB (rectas con giros de 45°)
-      const tries = Math.round((cols * rows) / 5);
+      const tries = Math.round((cols * rows) / (mobileMesh ? 9 : 5));
       for (let k = 0; k < tries + starts.length; k++) {
         let c, r, d;
         if (k < starts.length) { [c, r] = starts[k]; d = starts[k][3] === -1 ? 3 : 1; }
@@ -814,7 +827,7 @@
       return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
     };
     const spawn = (near) => {
-      if (!traces.length || pulses.length > 60) return;
+      if (!traces.length || pulses.length > (mobileMesh ? 22 : 60)) return;
       let t;
       if (near) {
         let best = null, bd = 1e9;
@@ -826,11 +839,15 @@
 
     let last = performance.now(), acc = 0;
     const frame = (now) => {
+      if (document.documentElement.classList.contains("menu-open")) {
+        raf = requestAnimationFrame(frame);
+        return;
+      }
       const dt = Math.min(0.05, (now - last) / 1000); last = now;
       ctx.clearRect(0, 0, W, H);
       ctx.drawImage(base, 0, 0, W, H);
       // zona iluminada alrededor del cursor
-      if (mouse.on) {
+      if (mouse.on && !mobileMesh) {
         const R = Math.min(300, W * 0.28);
         const g = ctx.createRadialGradient(mouse.x, mouse.y, 0, mouse.x, mouse.y, R);
         g.addColorStop(0, "rgba(56,189,248,0.20)"); g.addColorStop(1, "rgba(56,189,248,0)");
@@ -841,7 +858,7 @@
         });
         acc += dt; if (acc > 0.06) { acc = 0; spawn(true); }
       }
-      if (Math.random() < 0.18) spawn(false);
+      if (Math.random() < (mobileMesh ? 0.08 : 0.18)) spawn(false);
       // pulsos eléctricos recorriendo las pistas
       for (let i = pulses.length - 1; i >= 0; i--) {
         const p = pulses[i];
