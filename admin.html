@@ -609,58 +609,70 @@
       const sub = S.tab === "solicitudes" ? `${S.sols.length} solicitudes · ${S.sols.filter((x) => !x.leido).length} sin leer` : `${RANGE_TXT[S.days]} · actualizado ${t}`;
       $("#v-sub").textContent = sub;
     };
-    $("#refresh").addEventListener("click", async () => { const b = $("#refresh"); b.classList.add("spinning"); await loadAll(); b.classList.remove("spinning"); });
+    $("#refresh").addEventListener("click", async () => { const b = $("#refresh"); b.classList.add("spinning"); await loadAll({ silent: true }); b.classList.remove("spinning"); });
 
     /* ---------- Carga ---------- */
     const CACHE = { stats: new Map(), vis: new Map() };
     let reqStats = 0, reqVis = 0;
     const doneLoading = () => $(".mn").classList.toggle("loading", false);
     const chartWait = () => { const box = $("#chart"); if (box && !box.querySelector("svg")) box.innerHTML = '<div class="sk" aria-hidden="true"></div>'; };
-    const loadStats = async (attempt = 1) => {
+    const loadStats = async (opts = {}) => {
+      const attempt = opts.attempt || 1, silent = !!opts.silent;
       const days = S.days, id = ++reqStats;
-      if (!CACHE.stats.get(days)) chartWait();
+      if (!silent && !CACHE.stats.get(days)) chartWait();
       const { res, data } = await api(`/api/stats?days=${days}`, { timeoutMs: 20000 });
       if (res.status === 401) return showLogin();
       if (!res.ok) {
         if (id !== reqStats) return;
-        if (attempt < 2) return loadStats(attempt + 1);
-        doneLoading();
-        const box = $("#chart");
-        if (box) box.innerHTML = empty(data.error || "No se pudo cargar el gráfico. Pulsa Actualizar.");
+        if (attempt < 2) return loadStats({ attempt: attempt + 1, silent });
+        if (!silent) {
+          doneLoading();
+          const box = $("#chart");
+          if (box) box.innerHTML = empty(data.error || "No se pudo cargar el gráfico. Pulsa Actualizar.");
+        }
         return;
       }
       CACHE.stats.set(days, data);
       if (id !== reqStats || days !== S.days) return; // respuesta vieja: se ignora
       doneLoading();
-      S.stats = data; renderStats(); subtitle();
+      S.stats = data; renderStats({ silent }); subtitle();
     };
-    const loadSols = async () => {
+    const loadSols = async (opts = {}) => {
+      const silent = !!opts.silent;
       const { res, data } = await api("/api/solicitudes");
       if (!res.ok) return;
-      S.sols = data.items || [];
+      const items = data.items || [];
+      const key = JSON.stringify(items.map((x) => [x.id, x.leido, x.created_at, x.mensaje]));
+      S.sols = items;
       const unread = S.sols.filter((x) => !x.leido).length;
       if (S.lastUnread !== null && unread > S.lastUnread) toast(S.sols.find((x) => !x.leido));
       S.lastUnread = unread;
       $("#badge").hidden = !unread; $("#badge").textContent = unread;
       document.title = (unread ? `(${unread}) ` : "") + "Panel — Vertex Global";
-      if (S.tab === "solicitudes") renderInbox();
+      if (S.tab === "solicitudes" && (!silent || key !== S._solsKey)) renderInbox();
+      S._solsKey = key;
       subtitle();
     };
-    const loadVisits = async () => {
+    const loadVisits = async (opts = {}) => {
+      const silent = !!opts.silent;
       const days = S.days, id = ++reqVis;
       const { res, data } = await api(`/api/visitas?days=${days}`);
       if (!res.ok) return;
-      CACHE.vis.set(days, data.items || []);
+      const items = data.items || [];
+      const key = JSON.stringify(items);
+      CACHE.vis.set(days, items);
       if (id !== reqVis || days !== S.days) return;
-      S.vis = data.items || [];
-      if (S.tab === "trafico") renderTraffic();
+      S.vis = items;
+      if (S.tab === "trafico" && (!silent || key !== S._visKey)) renderTraffic();
+      S._visKey = key;
     };
-    const loadAll = async () => {
+    const loadAll = async (opts = {}) => {
+      const silent = !!opts.silent;
       // Sin prefetch de otros rangos: en Vercel satura la BD y deja el resumen en blanco
-      await Promise.all([loadStats(), loadSols()]);
-      if (S.tab === "trafico") await loadVisits();
+      await Promise.all([loadStats({ silent }), loadSols({ silent })]);
+      if (S.tab === "trafico") await loadVisits({ silent });
     };
-    setInterval(() => { if (!app.hidden && document.visibilityState === "visible") { loadStats(); loadSols(); if (S.tab === "trafico") loadVisits(); } }, 30000);
+    setInterval(() => { if (!app.hidden && document.visibilityState === "visible") { loadStats({ silent: true }); loadSols({ silent: true }); if (S.tab === "trafico") loadVisits({ silent: true }); } }, 30000);
 
     /* ---------- Resumen ---------- */
     const delta = (cur, prev, invert) => {
@@ -670,43 +682,75 @@
       const good = invert ? p < 0 : p > 0;
       return `<span class="delta ${p === 0 ? "flat" : good ? "up" : "down"}">${p > 0 ? "↑" : p < 0 ? "↓" : ""}${Math.abs(p)}%</span>`;
     };
-    const renderStats = () => {
+    const renderStats = (opts = {}) => {
+      const silent = !!opts.silent;
       const d = S.stats, c = d.summary, p = d.previous;
-      $("#sb-live").textContent = d.live.n;
-      $("#kpis").innerHTML = [
-        ["Visitantes", ICON.users, n(c.visitors), delta(c.visitors, p.visitors)],
-        ["Páginas vistas", ICON.eye, n(c.pageviews), delta(c.pageviews, p.pageviews)],
-        ["Sesiones", ICON.layers, n(c.sessions), delta(c.sessions, p.sessions)],
-        ["Duración media", ICON.clock, dur(c.avg_session), delta(c.avg_session, p.avg_session)],
-        ["Rebote", ICON.bounce, c.sessions ? c.bounce + "%" : "—", delta(c.bounce, p.bounce, true)],
-      ].map(([t, ic, v, dl]) => `<div class="kpi glass"><div class="k-h"><span class="k-ic">${ic}</span>${t}</div><strong>${v}</strong>${dl}<small>vs. periodo anterior</small></div>`).join("")
-        + `<div class="kpi live"><div class="k-h"><span class="k-ic">${ICON.live}</span>En vivo</div><strong>${n(d.live.n)}</strong><small>visitantes en este momento</small></div>`;
+      const snap = S._snap || {};
+      const parts = {
+        kpis: JSON.stringify([c, p, d.live.n]),
+        series: JSON.stringify(d.series),
+        live: JSON.stringify(d.live.items),
+        pages: JSON.stringify(d.pages),
+        sources: JSON.stringify(d.sources),
+        loc: JSON.stringify({ countries: d.countries, cities: d.cities, mode: S.loc }),
+        tech: JSON.stringify({ browsers: d.browsers, systems: d.systems, mode: S.tech }),
+        devices: JSON.stringify(d.devices),
+        hours: JSON.stringify(d.hours),
+        recent: JSON.stringify(d.solicitudes),
+      };
+      const changed = (k) => !silent || snap[k] !== parts[k];
 
-      drawChart(d.series);
+      $("#sb-live").textContent = d.live.n;
+
+      if (changed("kpis") || !$("#kpis").querySelector(".kpi")) {
+        $("#kpis").innerHTML = [
+          ["Visitantes", ICON.users, n(c.visitors), delta(c.visitors, p.visitors)],
+          ["Páginas vistas", ICON.eye, n(c.pageviews), delta(c.pageviews, p.pageviews)],
+          ["Sesiones", ICON.layers, n(c.sessions), delta(c.sessions, p.sessions)],
+          ["Duración media", ICON.clock, dur(c.avg_session), delta(c.avg_session, p.avg_session)],
+          ["Rebote", ICON.bounce, c.sessions ? c.bounce + "%" : "—", delta(c.bounce, p.bounce, true)],
+        ].map(([t, ic, v, dl]) => `<div class="kpi glass"><div class="k-h"><span class="k-ic">${ic}</span>${t}</div><strong>${v}</strong>${dl}<small>vs. periodo anterior</small></div>`).join("")
+          + `<div class="kpi live"><div class="k-h"><span class="k-ic">${ICON.live}</span>En vivo</div><strong>${n(d.live.n)}</strong><small>visitantes en este momento</small></div>`;
+      }
+
+      if (changed("series")) drawChart(d.series);
 
       $("#live-n").textContent = `${d.live.n} activos`;
-      $("#live").innerHTML = d.live.items.length ? d.live.items.map((x) => `
-        <div class="live-row"><span class="fl">${flag(x.country)}</span>
-          <div><b>${esc(pageName(x.path))}</b><small>${esc(locLine(x))} · ${esc(x.device || "")} · ${esc(x.source || "")}</small></div>
-          <em>${dur(x.duration_s) === "—" ? "recién" : dur(x.duration_s)}</em></div>`).join("") : empty("Nadie navegando en este momento", ICON.live);
+      if (changed("live") || !$("#live").children.length) {
+        $("#live").innerHTML = d.live.items.length ? d.live.items.map((x) => `
+          <div class="live-row"><span class="fl">${flag(x.country)}</span>
+            <div><b>${esc(pageName(x.path))}</b><small>${esc(locLine(x))} · ${esc(x.device || "")} · ${esc(x.source || "")}</small></div>
+            <em>${dur(x.duration_s) === "—" ? "recién" : dur(x.duration_s)}</em></div>`).join("") : empty("Nadie navegando en este momento", ICON.live);
+      }
 
-      const pg = d.pages, pmax = Math.max(1, ...pg.map((x) => x.views));
-      $("#pages").innerHTML = pg.length ? pg.map((x) => `<tr><td class="pg"><b>${esc(pageName(x.path))}</b><small>${esc(x.path)}</small><div class="bar" style="margin-top:6px"><i style="width:${(x.views / pmax) * 100}%"></i></div></td><td class="num">${n(x.views)}</td><td class="num">${n(x.visitors)}</td><td class="num">${dur(x.avg_s)}</td><td class="num">${x.scroll ? x.scroll + "%" : "—"}</td></tr>`).join("") : `<tr><td colspan="5">${empty("Sin visitas en este periodo")}</td></tr>`;
+      if (changed("pages")) {
+        const pg = d.pages, pmax = Math.max(1, ...pg.map((x) => x.views));
+        $("#pages").innerHTML = pg.length ? pg.map((x) => `<tr><td class="pg"><b>${esc(pageName(x.path))}</b><small>${esc(x.path)}</small><div class="bar" style="margin-top:6px"><i style="width:${(x.views / pmax) * 100}%"></i></div></td><td class="num">${n(x.views)}</td><td class="num">${n(x.visitors)}</td><td class="num">${dur(x.avg_s)}</td><td class="num">${x.scroll ? x.scroll + "%" : "—"}</td></tr>`).join("") : `<tr><td colspan="5">${empty("Sin visitas en este periodo")}</td></tr>`;
+      }
 
-      bars("#sources", d.sources.map((x) => ({ k: x.k, n: x.n, ic: `<span class="src-ic" style="--c:${SRC_C[x.k] || "#64748b"}">${esc((x.k || "?")[0].toUpperCase())}</span>` })));
-      renderLoc(); renderTech();
+      if (changed("sources")) bars("#sources", d.sources.map((x) => ({ k: x.k, n: x.n, ic: `<span class="src-ic" style="--c:${SRC_C[x.k] || "#64748b"}">${esc((x.k || "?")[0].toUpperCase())}</span>` })));
+      if (changed("loc")) renderLoc();
+      if (changed("tech")) renderTech();
 
-      const dv = d.devices, total = dv.reduce((a, x) => a + x.n, 0);
-      let off = 0; const R = 54, C = 2 * Math.PI * R;
-      $("#devices").innerHTML = total ? `<div class="donut"><svg viewBox="0 0 140 140"><circle cx="70" cy="70" r="${R}" fill="none" stroke="rgba(15,29,58,.06)" stroke-width="18"/>${dv.map((x) => { const len = (x.n / total) * C; const s = `<circle cx="70" cy="70" r="${R}" fill="none" stroke="${DEV_C[x.k] || "#94a3b8"}" stroke-width="18" stroke-dasharray="${len} ${C - len}" stroke-dashoffset="${-off}"/>`; off += len; return s; }).join("")}</svg><div class="c"><div><strong>${n(total)}</strong><small>visitantes</small></div></div></div>
-        <div>${dv.map((x) => `<div class="lg-row"><i style="background:${DEV_C[x.k] || "#94a3b8"}"></i>${devIcon(x.k)}${esc(x.k || "Otro")}<b>${Math.round((x.n / total) * 100)}%</b></div>`).join("")}</div>` : empty("Sin datos");
+      if (changed("devices")) {
+        const dv = d.devices, total = dv.reduce((a, x) => a + x.n, 0);
+        let off = 0; const R = 54, C = 2 * Math.PI * R;
+        $("#devices").innerHTML = total ? `<div class="donut"><svg viewBox="0 0 140 140"><circle cx="70" cy="70" r="${R}" fill="none" stroke="rgba(15,29,58,.06)" stroke-width="18"/>${dv.map((x) => { const len = (x.n / total) * C; const s = `<circle cx="70" cy="70" r="${R}" fill="none" stroke="${DEV_C[x.k] || "#94a3b8"}" stroke-width="18" stroke-dasharray="${len} ${C - len}" stroke-dashoffset="${-off}"/>`; off += len; return s; }).join("")}</svg><div class="c"><div><strong>${n(total)}</strong><small>visitantes</small></div></div></div>
+          <div>${dv.map((x) => `<div class="lg-row"><i style="background:${DEV_C[x.k] || "#94a3b8"}"></i>${devIcon(x.k)}${esc(x.k || "Otro")}<b>${Math.round((x.n / total) * 100)}%</b></div>`).join("")}</div>` : empty("Sin datos");
+      }
 
-      const h = d.hours, hm = Math.max(1, ...h);
-      $("#hours").innerHTML = h.map((v, i) => `<i style="height:${Math.max(3, (v / hm) * 100)}%;--o:${(.35 + (v / hm) * .65).toFixed(2)};animation-delay:${i * 20}ms" title="${String(i).padStart(2, "0")}:00 · ${v} vistas"></i>`).join("");
+      if (changed("hours")) {
+        const h = d.hours, hm = Math.max(1, ...h);
+        $("#hours").innerHTML = h.map((v, i) => `<i style="height:${Math.max(3, (v / hm) * 100)}%;--o:${(.35 + (v / hm) * .65).toFixed(2)};animation-delay:${i * 20}ms" title="${String(i).padStart(2, "0")}:00 · ${v} vistas"></i>`).join("");
+      }
 
-      const so = d.solicitudes;
-      $("#conv").textContent = `${so.period} en el periodo · conversión ${so.conversion}%`;
-      $("#recent").innerHTML = so.recent.length ? so.recent.map((x) => `<button type="button" class="ms" data-open="${x.id}"><span class="av" style="width:36px;height:36px">${esc(initials(x.nombre))}</span><span style="min-width:0"><b>${esc(x.nombre)} ${x.leido ? "" : '<span class="dot-new" style="display:inline-block;margin-left:6px"></span>'}</b><small>${esc(x.empresa || x.mensaje || "")}</small></span><span style="display:grid;justify-items:end;gap:4px"><span class="tag ${esc(x.necesidad)}">${esc(NEED[x.necesidad] || x.necesidad)}</span><time>${ago(x.created_at)}</time></span></button>`).join("") : empty("Aún no hay solicitudes", ICON.inbox);
+      if (changed("recent")) {
+        const so = d.solicitudes;
+        $("#conv").textContent = `${so.period} en el periodo · conversión ${so.conversion}%`;
+        $("#recent").innerHTML = so.recent.length ? so.recent.map((x) => `<button type="button" class="ms" data-open="${x.id}"><span class="av" style="width:36px;height:36px">${esc(initials(x.nombre))}</span><span style="min-width:0"><b>${esc(x.nombre)} ${x.leido ? "" : '<span class="dot-new" style="display:inline-block;margin-left:6px"></span>'}</b><small>${esc(x.empresa || x.mensaje || "")}</small></span><span style="display:grid;justify-items:end;gap:4px"><span class="tag ${esc(x.necesidad)}">${esc(NEED[x.necesidad] || x.necesidad)}</span><time>${ago(x.created_at)}</time></span></button>`).join("") : empty("Aún no hay solicitudes", ICON.inbox);
+      }
+
+      S._snap = parts;
     };
     const bars = (sel, items, fmt = n) => {
       const m = Math.max(1, ...items.map((x) => x.n));
