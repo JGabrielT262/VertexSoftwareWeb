@@ -4764,48 +4764,168 @@ body::before { opacity: 1; filter: saturate(1.15); }
     transform: none !important;
   }
 
-  /* —— Sistemas (servicios): selector usable —— */
-  .ss-hub { display: none !important; }
-  .ss-name { font-size: clamp(32px, 9vw, 44px) !important; }
-  .ss-feats2 { grid-template-columns: 1fr !important; }
+  /* —— Sistemas (servicios): sin desborde, ordenado —— */
+  .ss-sec {
+    overflow-x: clip !important;
+    min-height: 0 !important;
+    padding-block: 12px !important;
+  }
+  .ss-wrap {
+    display: flex !important;
+    flex-direction: column;
+    gap: 12px !important;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+  .ss-stage {
+    position: relative;
+    min-height: 0 !important;
+    width: 100%;
+    min-width: 0;
+  }
+  .ss-slide {
+    position: relative !important;
+    inset: auto !important;
+    grid-area: auto !important;
+    grid-template-columns: 1fr !important;
+    gap: 0 !important;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .ss-slide:not(.on) {
+    display: none !important;
+    visibility: hidden !important;
+  }
+  .ss-hub,
+  .ss-visual,
+  .ss-orbit,
+  .ss-app,
+  .ss-icon { display: none !important; }
+  .ss-copy {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .ss-copy > * {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+  }
+  .ss-cat { font-size: 12px; padding: 5px 12px !important; }
+  .ss-name {
+    margin: 10px 0 8px !important;
+    font-size: clamp(28px, 8vw, 36px) !important;
+    line-height: 1.05 !important;
+    overflow-wrap: anywhere;
+  }
+  .ss-tag {
+    margin: 0 0 14px !important;
+    font-size: 14.5px !important;
+    line-height: 1.45;
+    max-width: none !important;
+  }
+  .ss-feats2 {
+    grid-template-columns: 1fr !important;
+    gap: 8px !important;
+    margin: 0 0 14px !important;
+    max-width: none !important;
+    width: 100%;
+  }
+  .ss-feats2 li {
+    gap: 10px !important;
+    padding: 10px 12px 10px 10px !important;
+    border-radius: 14px !important;
+    min-width: 0;
+  }
+  .ss-feats2 li:hover { transform: none !important; }
+  .ss-slide.on .ss-feats2 li {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .sf-ic {
+    width: 40px !important;
+    height: 40px !important;
+    border-radius: 12px !important;
+  }
+  .sf-ic svg,
+  .sf-ic img {
+    width: 26px !important;
+    height: 26px !important;
+  }
+  .ss-feats2 b { font-size: 13.5px !important; }
+  .ss-feats2 small { font-size: 12px !important; }
+  .ss-actions {
+    display: grid !important;
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .ss-actions .btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  /* Selector: chips en scroll CONTENIDO (no ensancha la página) */
   .ss-timeline {
     display: flex !important;
-    gap: 8px;
-    padding: 10px !important;
-    overflow-x: auto;
+    align-items: stretch;
+    gap: 6px;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box;
+    padding: 8px !important;
+    margin: 0 !important;
+    overflow-x: auto !important;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
+    touch-action: pan-x;
   }
   .ss-timeline::-webkit-scrollbar { display: none; }
   .ss-line { display: none !important; }
   .ss-step {
-    flex: 0 0 auto;
-    width: 96px;
-    padding: 10px 8px 12px !important;
-    gap: 8px !important;
+    flex: 0 0 auto !important;
+    width: 76px !important;
+    min-width: 76px !important;
+    max-width: 76px !important;
+    padding: 8px 4px 10px !important;
+    gap: 6px !important;
+    box-sizing: border-box;
   }
   .ss-dot {
-    width: 52px !important;
-    height: 52px !important;
-    border-radius: 16px !important;
+    width: 44px !important;
+    height: 44px !important;
+    border-radius: 14px !important;
   }
   .ss-dot img {
-    width: 36px !important;
-    height: 36px !important;
+    width: 30px !important;
+    height: 30px !important;
     object-fit: contain !important;
   }
   .ss-step.on .ss-dot { transform: none !important; }
+  .ss-st {
+    width: 100%;
+    min-width: 0;
+  }
   .ss-st small { display: none !important; }
   .ss-st b {
-    font-size: 12px !important;
-    line-height: 1.25;
-    max-width: 90px;
+    font-size: 10.5px !important;
+    line-height: 1.2 !important;
+    max-width: 100% !important;
     overflow: hidden;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
+    word-break: break-word;
   }
-  .ss-prog { width: 100% !important; }
+  .ss-prog {
+    width: 100% !important;
+    height: 3px !important;
+  }
 
   /* —— Soluciones (proyectos): pestañas en scroll horizontal —— */
   .svx-tabs {
