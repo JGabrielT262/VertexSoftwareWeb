@@ -7,7 +7,7 @@
 
   /* ---------- Datos de la empresa (editar aquí) ---------- */
   const SITE = {
-    company: "Vertex Global",
+    company: "Vertex Global Perú",
     ruc: "15607600586",
     email: "jgabrieltovarc@gmail.com",
     phone: "+51 948 873 148",
@@ -109,8 +109,8 @@
     <a class="skip" href="#main">Saltar al contenido</a>
     <header class="header">
       <div class="wrap">
-        <a href="index.html" class="brand" aria-label="Vertex Global — inicio">
-          <img src="assets/img/logo-vertex-global-blanco.png" alt="Vertex Global" width="180" height="40">
+        <a href="index.html" class="brand" aria-label="Vertex Global Perú — inicio">
+          <img src="assets/img/logo-vertex-global-blanco.png" alt="Vertex Global Perú" width="180" height="40">
         </a>
         <nav class="nav" aria-label="Principal">${links}</nav>
         <div class="header-cta">
@@ -132,7 +132,7 @@
       <div class="wrap">
         <div class="cols">
           <div>
-            <a href="index.html" class="brand brand--lg"><img src="assets/img/logo-vertex-global-blanco.png" alt="Vertex Global" width="180" height="40" loading="lazy"></a>
+            <a href="index.html" class="brand brand--lg"><img src="assets/img/logo-vertex-global-blanco.png" alt="Vertex Global Perú" width="180" height="40" loading="lazy"></a>
             <p class="muted" style="max-width:34ch;margin:22px 0 0">Donde la tecnología alcanza su máximo potencial. Rentamos sistemas listos para operar tu negocio: sin inversión inicial, siempre actualizados.</p>
             <form class="news" onsubmit="event.preventDefault();this.querySelector('button').textContent='¡Listo! ✓';this.reset();">
               <input type="email" required placeholder="Tu correo para el boletín" aria-label="Correo electrónico">
@@ -159,7 +159,7 @@
         </div>
         <div class="wordmark reveal" data-wordmark aria-hidden="true"></div>
         <div class="bottom mono">
-          <span>© <span data-year></span> Vertex Global · RUC ${SITE.ruc}. Todos los derechos reservados.</span>
+          <span>© <span data-year></span> Vertex Global Perú · RUC ${SITE.ruc}. Todos los derechos reservados.</span>
           <span class="ft-legal"><a href="privacidad.html">Privacidad</a> · <a href="terminos.html">Términos</a> · <a href="admin.html" class="ft-admin" rel="nofollow noopener" target="_blank"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg>Iniciar sesión</a></span>
           <a href="#top" data-top>Volver arriba ↑</a>
         </div>
@@ -1205,7 +1205,7 @@
         }
       }
       // Etiquetas
-      label(-2, "Vertex Global · Chepén", true);
+      label(-2, "Vertex Global Perú · Chepén", true);
       if (hov >= 0 && hov !== sel) label(hov, DEP[hov].name);
       label(sel, DEP[sel].name);
     };
