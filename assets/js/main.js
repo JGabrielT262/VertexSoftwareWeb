@@ -110,7 +110,8 @@
     <header class="header">
       <div class="wrap">
         <a href="index.html" class="brand" aria-label="Vertex Global Perú — inicio">
-          <img src="assets/img/logo-vertex-global-blanco.png" alt="Vertex Global Perú" width="180" height="40">
+          <img class="brand-mark" src="assets/img/favicon.png?v=20260302i" alt="" width="36" height="36">
+          <span class="brand-name">Vertex Global Perú</span>
         </a>
         <nav class="nav" aria-label="Principal">${links}</nav>
         <div class="header-cta">
@@ -133,7 +134,7 @@
         <div class="cols">
           <div>
             <a href="index.html" class="brand brand--lg"><img src="assets/img/logo-vertex-global-blanco.png" alt="Vertex Global Perú" width="180" height="40" loading="lazy"></a>
-            <p class="muted" style="max-width:34ch;margin:22px 0 0">Donde la tecnología alcanza su máximo potencial. Rentamos sistemas listos para operar tu negocio: sin inversión inicial, siempre actualizados.</p>
+            <p class="muted" style="max-width:34ch;margin:22px 0 0"><strong>Vertex Global Perú</strong> — donde la tecnología alcanza su máximo potencial. Rentamos sistemas listos para operar tu negocio: sin inversión inicial, siempre actualizados.</p>
             <form class="news" onsubmit="event.preventDefault();this.querySelector('button').textContent='¡Listo! ✓';this.reset();">
               <input type="email" required placeholder="Tu correo para el boletín" aria-label="Correo electrónico">
               <button type="submit">Suscribir →</button>

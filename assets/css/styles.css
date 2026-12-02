@@ -150,11 +150,17 @@ input, textarea, select { font: inherit; color: inherit; }
   border-bottom: 1px solid var(--line);
 }
 .header .wrap { display: flex; align-items: center; justify-content: space-between; height: 72px; gap: 24px; }
-.brand { display: inline-flex; align-items: center; gap: 12px; font-weight: 600; letter-spacing: -0.02em; font-size: 19px; }
+.brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; letter-spacing: -0.02em; font-size: 19px; color: var(--ink); }
 .brand img { height: 42px; width: auto; max-height: 42px; object-fit: contain; transition: transform .5s var(--ease); }
+.brand .brand-mark { height: 36px; width: 36px; max-height: 36px; border-radius: 9px; flex: none; }
+.brand .brand-name { font-size: 15px; font-weight: 600; letter-spacing: -0.025em; white-space: nowrap; line-height: 1.1; }
 .brand:hover img { transform: scale(1.03); }
-.brand--lg img { height: 64px; }
-@media (max-width: 600px) { .header .brand img { height: 34px; } .brand--lg img { height: 52px; } }
+.brand--lg img { height: 64px; max-height: 64px; }
+@media (max-width: 600px) {
+  .header .brand .brand-mark { height: 30px; width: 30px; max-height: 30px; }
+  .header .brand .brand-name { font-size: 13px; }
+  .brand--lg img { height: 48px; max-height: 48px; }
+}
 
 /* Selector de pestañas: control segmentado claro con indicador deslizante */
 .nav {
