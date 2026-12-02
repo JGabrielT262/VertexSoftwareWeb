@@ -882,8 +882,10 @@
     const nodes = [...eco.querySelectorAll(".eco-node")];
     const NS = "http://www.w3.org/2000/svg";
     const center = (el) => ({ x: el.offsetLeft, y: el.offsetTop }); // left/top = centro (translate -50%)
+    const compactEco = () => matchMedia("(max-width: 720px)").matches;
 
     const drawLines = () => {
+      if (compactEco()) { svg.innerHTML = ""; return; }
       const w = eco.clientWidth, h = eco.clientHeight;
       svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
       svg.innerHTML = "";
@@ -936,7 +938,7 @@
       st.active = true;
     }, { passive: true });
     heroEl.addEventListener("pointerleave", () => { st.active = false; });
-    if (!reduce) {
+    if (!reduce && !compactEco()) {
       const tick = (t) => {
         const tx = st.active ? st.tx : Math.sin(t / 2600) * 0.35;
         const ty = st.active ? st.ty : Math.cos(t / 3100) * 0.25;
