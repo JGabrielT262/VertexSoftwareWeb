@@ -179,7 +179,9 @@
 
     .live-list { display: grid; gap: 8px; max-height: 270px; overflow: auto; }
     .live-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,.65); animation: rise .5s var(--ease) both; }
-    .live-row .fl { font-size: 20px; line-height: 1; }
+    .live-row .fl { display: grid; place-items: center; min-width: 28px; line-height: 1; }
+    .fl-img { width: 22px; height: 16px; object-fit: cover; border-radius: 3px; box-shadow: 0 0 0 1px rgba(15,29,58,.1); display: block; }
+    .r .nm .fl-img { flex: none; }
     .live-row b { display: block; font-size: 13.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .live-row small { color: var(--ink-3); font-size: 12px; }
     .live-row em { font-style: normal; font-family: var(--mono); font-size: 11px; color: var(--ok); display: inline-flex; align-items: center; gap: 5px; }
@@ -287,7 +289,7 @@
     .tr-sum { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
     .tr-sum div { padding: 14px 16px; border-radius: 18px; }
     .tr-sum small { display: block; color: var(--ink-3); font-size: 12px; } .tr-sum b { display: block; margin-top: 4px; font-size: 22px; letter-spacing: -.03em; }
-    .loc { display: flex; align-items: center; gap: 8px; } .loc .fl { font-size: 18px; }
+    .loc { display: flex; align-items: center; gap: 8px; } .loc .fl { display: inline-grid; place-items: center; }
     .dev { display: flex; align-items: center; gap: 8px; color: var(--ink-2); } .dev svg.i { width: 16px; height: 16px; }
     .dur { display: inline-flex; min-width: 56px; justify-content: flex-end; }
     .scr { display: inline-block; width: 54px; height: 6px; border-radius: 99px; background: rgba(15,29,58,.07); overflow: hidden; vertical-align: middle; }
@@ -493,8 +495,17 @@
     const n = (v) => Number(v || 0).toLocaleString("es-PE");
     const pageName = (p) => PAGES[(p || "/").split("?")[0]] || p || "/";
     let regionNames = null; try { regionNames = new Intl.DisplayNames(["es"], { type: "region" }); } catch {}
-    const flag = (cc) => (cc && /^[A-Z]{2}$/.test(cc) ? String.fromCodePoint(...[...cc].map((c) => 127397 + c.charCodeAt(0))) : "🌐");
-    const country = (cc) => (cc ? (regionNames ? regionNames.of(cc) : cc) : "Desconocido");
+    /* Banderas con imagen (en Windows los emoji de bandera salen como PE/US) */
+    const flag = (cc) => {
+      const code = String(cc || "").trim().toUpperCase();
+      if (!/^[A-Z]{2}$/.test(code)) return `<span class="fl-fallback" aria-hidden="true">🌐</span>`;
+      return `<img class="fl-img" src="https://flagcdn.com/w40/${code.toLowerCase()}.png" alt="${code}" width="22" height="16" loading="lazy" decoding="async">`;
+    };
+    const country = (cc) => {
+      const code = String(cc || "").trim().toUpperCase();
+      if (!code) return "Desconocido";
+      try { return regionNames ? (regionNames.of(code) || code) : code; } catch { return code; }
+    };
     const locLine = (x) => {
       const parts = [];
       const city = (x.city || "").trim(), region = (x.region || "").trim(), cc = (x.country || "").trim();
@@ -724,7 +735,8 @@
       }
 
       if (changed("pages")) {
-        const pg = d.pages, pmax = Math.max(1, ...pg.map((x) => x.views));
+        const pg = (d.pages || []).slice(0, 5);
+        const pmax = Math.max(1, ...pg.map((x) => x.views), 1);
         $("#pages").innerHTML = pg.length ? pg.map((x) => `<tr><td class="pg"><b>${esc(pageName(x.path))}</b><small>${esc(x.path)}</small><div class="bar" style="margin-top:6px"><i style="width:${(x.views / pmax) * 100}%"></i></div></td><td class="num">${n(x.views)}</td><td class="num">${n(x.visitors)}</td><td class="num">${dur(x.avg_s)}</td><td class="num">${x.scroll ? x.scroll + "%" : "—"}</td></tr>`).join("") : `<tr><td colspan="5">${empty("Sin visitas en este periodo")}</td></tr>`;
       }
 
@@ -759,8 +771,8 @@
     const renderLoc = () => {
       const d = S.stats; if (!d) return;
       const items = S.loc === "countries"
-        ? d.countries.map((x) => ({ k: country(x.k), n: x.n, ic: `<span style="font-size:18px">${flag(x.k)}</span>` }))
-        : d.cities.map((x) => { const [c, cc] = (x.k || "|").split("|"); return { k: c || "Desconocido", n: x.n, ic: `<span style="font-size:18px">${flag(cc)}</span>` }; });
+        ? (d.countries || []).slice(0, 5).map((x) => ({ k: country(x.k), n: x.n, ic: flag(x.k) }))
+        : (d.cities || []).slice(0, 5).map((x) => { const [c, cc] = (x.k || "|").split("|"); return { k: c || "Desconocido", n: x.n, ic: flag(cc) }; });
       bars("#loc", items);
     };
     const renderTech = () => { const d = S.stats; if (!d) return; bars("#tech", d[S.tech].map((x) => ({ k: x.k, n: x.n }))); };
